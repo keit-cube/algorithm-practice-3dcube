@@ -1,15 +1,21 @@
-const CACHE_NAME = "cube-practice-offline-cubingjs-v4";
+const CACHE_NAME = "cube-practice-offline-cubingjs-v5";
 const CDN_ORIGIN = "https://cdn.cubing.net";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;
   const files = ["", "index.html", "cube-app.js", "manifest.webmanifest", "algorithm_import_template.csv"]
     .map((file) => new URL(file, base).href);
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(files))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // 1件のキャッシュ失敗でSW全体のインストールが失敗しないようにする。
+    await Promise.allSettled(files.map(async (file) => {
+      const url = new URL(file, base).href;
+      const response = await fetch(url, { cache: "reload" });
+      if (!response.ok) throw new Error(`Precache failed: ${response.status} ${url}`);
+      await cache.put(url, response);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {

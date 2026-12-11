@@ -251,30 +251,40 @@
   </main>
 
   <script type="module">
-    (async () => {
-      const loadApp = () => import("./cube-app.js");
-      if ("serviceWorker" in navigator && location.protocol === "https:") {
-        try {
-          await navigator.serviceWorker.register("./service-worker.js");
-          await navigator.serviceWorker.ready;
-          if (!navigator.serviceWorker.controller) {
-            await new Promise((resolve) => {
-              navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
-              setTimeout(resolve, 2500);
-            });
-          }
-        } catch (error) {
-          console.warn("Service Worker registration failed:", error);
-        }
+    // 起動をService Workerの状態に依存させない。
+    // 先にアプリ本体を読み込み、オフライン登録は並行して行う。
+    const viewer = document.getElementById("viewer");
+    const statusText = document.getElementById("statusText");
+    const offlineStatus = document.getElementById("offlineStatus");
+
+    import("./cube-app.js").catch((error) => {
+      console.error("Cube Practice load failed:", error);
+      if (viewer) {
+        viewer.textContent = `3Dライブラリの読み込みに失敗しました: ${error.message || error}`;
       }
-      loadApp().catch((error) => {
-        console.error("Cube Practice load failed:", error);
-        const viewer = document.getElementById("viewer");
-        if (viewer) viewer.textContent = "3Dライブラリの読み込みに失敗しました。インターネット接続を確認して再読み込みしてください。";
-        const status = document.getElementById("statusText");
-        if (status) status.textContent = "ライブラリ読み込みエラー";
-      });
-    })();
+      if (statusText) statusText.textContent = "ライブラリ読み込みエラー";
+      if (offlineStatus) offlineStatus.textContent = "読み込みエラー（開発者ツールのConsoleを確認）";
+    });
+
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.register("./service-worker.js")
+        .then((registration) => {
+          console.info("Service Worker registered:", registration.scope);
+          return navigator.serviceWorker.ready;
+        })
+        .then(() => {
+          if (offlineStatus) {
+            offlineStatus.textContent = navigator.serviceWorker.controller
+              ? "オンライン（オフラインキャッシュ対応）"
+              : "オンライン（オフライン準備中）";
+          }
+        })
+        .catch((error) => {
+          // SWが失敗してもオンラインでのアプリ起動は継続する。
+          console.warn("Service Worker registration failed:", error);
+          if (offlineStatus) offlineStatus.textContent = "オンライン（オフライン保存は未設定）";
+        });
+    }
   </script>
 </body>
 </html>
