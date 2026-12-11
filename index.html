@@ -42,18 +42,8 @@
     .panel-head h2 { font-size:14px; margin:0; letter-spacing:.04em; }
     .eyebrow { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
     .cube-area { padding:12px 14px 16px; }
-    #viewer { height:390px; border-radius:14px; overflow:hidden; position:relative; perspective:900px; touch-action:none; user-select:none; cursor:grab; background:radial-gradient(circle at 50% 40%,#243650,#111b2b 72%); }
-    #viewer.dragging { cursor:grabbing; }
-    .cube-scene { position:absolute; left:50%; top:50%; width:0; height:0; transform-style:preserve-3d; will-change:transform; }
-    .cubelet { position:absolute; left:0; top:0; transform-style:preserve-3d; transition:transform .18s cubic-bezier(.2,.7,.25,1); will-change:transform; }
-    .cube-face { position:absolute; left:2.5px; top:2.5px; width:calc(100% - 5px); height:calc(100% - 5px); border-radius:6px; border:1px solid rgba(0,0,0,.55); backface-visibility:hidden; box-shadow:inset 0 1px 1px rgba(255,255,255,.14), 0 0 1px rgba(0,0,0,.5); }
-    .cube-face.front { transform:translateZ(var(--cubie-half)); }
-    .cube-face.back { transform:rotateY(180deg) translateZ(var(--cubie-half)); }
-    .cube-face.right { transform:rotateY(90deg) translateZ(var(--cubie-half)); }
-    .cube-face.left { transform:rotateY(-90deg) translateZ(var(--cubie-half)); }
-    .cube-face.up { transform:rotateX(-90deg) translateZ(var(--cubie-half)); }
-    .cube-face.down { transform:rotateX(90deg) translateZ(var(--cubie-half)); }
-    .cube-face.has-sticker { border-color:rgba(0,0,0,.62); }
+    #viewer { height:390px; border-radius:14px; overflow:hidden; position:relative; background:radial-gradient(circle at 50% 40%,#243650,#111b2b 72%); }
+    #viewer twisty-player { display:block; width:100%; height:100%; }
     .cube-help { display:flex; justify-content:space-between; gap:12px; padding:12px 5px 0; color:var(--muted); font-size:11px; }
     .section { padding:17px 20px; border-top:1px solid rgba(255,255,255,.06); }
     .section-title { margin:0 0 12px; font-size:12px; color:#dce7f5; letter-spacing:.04em; }
@@ -133,13 +123,13 @@
   <main class="wrap">
     <header>
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-mark" aria-hidden="true">▦</div>
         <div>
           <h1>Cube Practice</h1>
           <p class="subtitle">2×2×2 / 3×3×3 algorithm training</p>
         </div>
       </div>
-      <div class="top-note">ボタン操作で手順を練習 · <span id="offlineStatus">端末内で動作</span></div>
+      <div class="top-note">ボタン操作で手順を練習 · <span id="offlineStatus">初回はオンライン接続が必要</span></div>
     </header>
 
     <div class="layout">
@@ -152,8 +142,8 @@
           <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
         </div>
         <div class="cube-area">
-          <div id="viewer" aria-label="3Dルービックキューブ"><div id="cubeScene" class="cube-scene"></div></div>
-          <div class="cube-help"><span>面の回転は下のボタンで操作します</span><span>ドラッグで視点を回転できます</span></div>
+          <div id="viewer" aria-label="3Dルービックキューブ"><div id="cubeLoading" style="padding:24px;color:#c9d8ea;text-align:center">3Dキューブを読み込んでいます…</div></div>
+          <div class="cube-help"><span>面の回転は下のボタンで操作します</span><span>視点はキューブ上をドラッグして変更できます</span></div>
         </div>
         <div class="section">
           <div class="status-line">
@@ -257,9 +247,34 @@
         </details>
       </section>
     </div>
-    <footer>3D表示・回転処理は端末内で実行 · オフライン利用対応</footer>
+    <footer>3D表示・手順解析・状態判定に公式 cubing.js を使用 · 初回読み込み後はオフライン利用に対応</footer>
   </main>
 
-  <script src="./cube-app.js" defer></script>
+  <script type="module">
+    (async () => {
+      const loadApp = () => import("./cube-app.js");
+      if ("serviceWorker" in navigator && location.protocol === "https:") {
+        try {
+          await navigator.serviceWorker.register("./service-worker.js");
+          await navigator.serviceWorker.ready;
+          if (!navigator.serviceWorker.controller) {
+            await new Promise((resolve) => {
+              navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+              setTimeout(resolve, 2500);
+            });
+          }
+        } catch (error) {
+          console.warn("Service Worker registration failed:", error);
+        }
+      }
+      loadApp().catch((error) => {
+        console.error("Cube Practice load failed:", error);
+        const viewer = document.getElementById("viewer");
+        if (viewer) viewer.textContent = "3Dライブラリの読み込みに失敗しました。インターネット接続を確認して再読み込みしてください。";
+        const status = document.getElementById("statusText");
+        if (status) status.textContent = "ライブラリ読み込みエラー";
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+Cube Practice uses cubing.js, distributed by the cubing.js project.
+
+Official project and documentation:
+https://js.cubing.net/cubing/
+https://js.cubing.net/cubing/twisty/
+https://github.com/cubing/cubing.js
+
+The project lists its license as MPL-2.0 OR GPL-3.0-or-later.
+See the official repository for the exact license text and current terms.

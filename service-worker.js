@@ -1,8 +1,10 @@
-const CACHE_NAME = "cube-practice-offline-v1";
+const CACHE_NAME = "cube-practice-offline-cubingjs-v4";
+const CDN_ORIGIN = "https://cdn.cubing.net";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;
-  const files = ["", "index.html", "cube-app.js", "manifest.webmanifest"].map((file) => new URL(file, base).href);
+  const files = ["", "index.html", "cube-app.js", "manifest.webmanifest", "algorithm_import_template.csv"]
+    .map((file) => new URL(file, base).href);
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(files))
@@ -22,6 +24,33 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+
+  // Keep the official cubing.js ES modules and their lazy-loaded dependencies
+  // available for later offline visits. Module requests use CORS, so the cached
+  // responses retain the headers required by the browser's module loader.
+  if (url.origin === CDN_ORIGIN) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) {
+          try {
+            await cache.put(request, response.clone());
+          } catch (cacheError) {
+            // A cache write failure must not prevent the online library from loading.
+            console.warn("Could not cache cubing.js resource:", request.url, cacheError);
+          }
+        }
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
