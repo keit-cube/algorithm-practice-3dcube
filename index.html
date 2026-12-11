@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
   <title>Cube Practice | 手順練習</title>
-  <script type="module" src="https://cdn.cubing.net/v0/js/cubing/twisty"></script>
+  <link rel="manifest" href="./manifest.webmanifest">
   <style>
     :root {
       color-scheme: dark;
@@ -42,8 +42,18 @@
     .panel-head h2 { font-size:14px; margin:0; letter-spacing:.04em; }
     .eyebrow { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
     .cube-area { padding:12px 14px 16px; }
-    #viewer { height:390px; border-radius:14px; overflow:hidden; background:radial-gradient(circle at 50% 40%,#243650,#111b2b 72%); }
-    #viewer twisty-player { width:100%; height:100%; display:block; }
+    #viewer { height:390px; border-radius:14px; overflow:hidden; position:relative; perspective:900px; touch-action:none; user-select:none; cursor:grab; background:radial-gradient(circle at 50% 40%,#243650,#111b2b 72%); }
+    #viewer.dragging { cursor:grabbing; }
+    .cube-scene { position:absolute; left:50%; top:50%; width:0; height:0; transform-style:preserve-3d; will-change:transform; }
+    .cubelet { position:absolute; left:0; top:0; transform-style:preserve-3d; transition:transform .18s cubic-bezier(.2,.7,.25,1); will-change:transform; }
+    .cube-face { position:absolute; left:2.5px; top:2.5px; width:calc(100% - 5px); height:calc(100% - 5px); border-radius:6px; border:1px solid rgba(0,0,0,.55); backface-visibility:hidden; box-shadow:inset 0 1px 1px rgba(255,255,255,.14), 0 0 1px rgba(0,0,0,.5); }
+    .cube-face.front { transform:translateZ(var(--cubie-half)); }
+    .cube-face.back { transform:rotateY(180deg) translateZ(var(--cubie-half)); }
+    .cube-face.right { transform:rotateY(90deg) translateZ(var(--cubie-half)); }
+    .cube-face.left { transform:rotateY(-90deg) translateZ(var(--cubie-half)); }
+    .cube-face.up { transform:rotateX(-90deg) translateZ(var(--cubie-half)); }
+    .cube-face.down { transform:rotateX(90deg) translateZ(var(--cubie-half)); }
+    .cube-face.has-sticker { border-color:rgba(0,0,0,.62); }
     .cube-help { display:flex; justify-content:space-between; gap:12px; padding:12px 5px 0; color:var(--muted); font-size:11px; }
     .section { padding:17px 20px; border-top:1px solid rgba(255,255,255,.06); }
     .section-title { margin:0 0 12px; font-size:12px; color:#dce7f5; letter-spacing:.04em; }
@@ -129,7 +139,7 @@
           <p class="subtitle">2×2×2 / 3×3×3 algorithm training</p>
         </div>
       </div>
-      <div class="top-note">ボタン操作で手順を練習 · ブラウザ内にデータを保存</div>
+      <div class="top-note">ボタン操作で手順を練習 · <span id="offlineStatus">端末内で動作</span></div>
     </header>
 
     <div class="layout">
@@ -142,10 +152,8 @@
           <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
         </div>
         <div class="cube-area">
-          <div id="viewer" aria-label="3Dルービックキューブ">
-            <twisty-player id="cubePlayer" puzzle="3x3x3" background="none" control-panel="none" hint-facelets="none"></twisty-player>
-          </div>
-          <div class="cube-help"><span>面の回転は下のボタンで操作します</span><span>視点は3D表示内で調整できます</span></div>
+          <div id="viewer" aria-label="3Dルービックキューブ"><div id="cubeScene" class="cube-scene"></div></div>
+          <div class="cube-help"><span>面の回転は下のボタンで操作します</span><span>ドラッグで視点を回転できます</span></div>
         </div>
         <div class="section">
           <div class="status-line">
@@ -243,458 +251,15 @@
               <button id="csvTemplateButton" class="btn small ghost" type="button">CSV見本</button>
               <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" hidden>
             </div>
-            <p class="hint">100件以上の一括読み込みに対応しています。JSONまたはCSVを読み込めます。CSVの列は <code>name,category,algorithm,puzzle</code>（手順名、分類、アルゴリズム、対象モード）です。puzzleは <code>3x3x3</code> または <code>2x2x2</code>。登録データはこのブラウザに保存されます。</p>
+            <p class="hint">100件以上の一括読み込みに対応しています。JSONまたはCSVを読み込めます。U/D/R/L/F/B、幅広回転、x/y/z、3×3のM/E/S、括弧・交換子・共役子に対応します。CSVの列は <code>name,category,algorithm,puzzle</code>（手順名、分類、アルゴリズム、対象モード）です。puzzleは <code>3x3x3</code> または <code>2x2x2</code>。登録データはこのブラウザに保存されます。</p>
             <div id="manageNotice" class="notice" aria-live="polite"></div>
           </div>
         </details>
       </section>
     </div>
-    <footer>3D表示・手順解析：cubing.js · インターネット接続が必要です</footer>
+    <footer>3D表示・回転処理は端末内で実行 · オフライン利用対応</footer>
   </main>
 
-  <script type="module">
-    import { Alg } from "https://cdn.cubing.net/v0/js/cubing/alg";
-    import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzles";
-
-    const STORAGE_KEY = "cube-practice-algorithms-v2";
-    const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
-    const DEFAULT_ALGORITHMS = [
-      { id: "sample-333-basic", puzzle: "3x3x3", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
-      { id: "sample-333-sune", puzzle: "3x3x3", name: "Sune", category: "OLL", algorithm: "R U R' U R U2 R'" },
-      { id: "sample-333-oll-cross", puzzle: "3x3x3", name: "OLL：クロス", category: "OLL", algorithm: "F R U R' U' F'" },
-      { id: "sample-222-basic", puzzle: "2x2x2", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
-      { id: "sample-222-sune", puzzle: "2x2x2", name: "Sune", category: "OLL相当", algorithm: "R U R' U R U2 R'" },
-      { id: "sample-222-twist", puzzle: "2x2x2", name: "2×2練習手順", category: "基本", algorithm: "R U2 R' U' R U' R'" }
-    ];
-
-    const $ = (id) => document.getElementById(id);
-    const select = $("algorithmSelect");
-    const viewer = $("viewer");
-    let player = $("cubePlayer");
-    const moveList = $("moveList");
-    const status = $("status");
-    const statusText = $("statusText");
-    const successBanner = $("successBanner");
-    const manageNotice = $("manageNotice");
-
-    let algorithms = [];
-    let currentAlgorithm = null;
-    let currentMode = "3x3x3";
-    let inverseSetup = "";
-    let userMoves = [];
-    let kpuzzles = {};
-    let kpuzzle = null;
-
-    function newId() {
-      return globalThis.crypto?.randomUUID?.() || `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    }
-
-    function normalizePuzzle(value, fallback = "3x3x3") {
-      const normalized = String(value ?? "").trim().toLowerCase().replaceAll("×", "x").replaceAll(" ", "");
-      if (["2x2", "2x2x2", "222", "2"].includes(normalized)) return "2x2x2";
-      if (["3x3", "3x3x3", "333", "3", ""].includes(normalized)) return normalized ? "3x3x3" : fallback;
-      throw new Error(`対象モード「${value}」は認識できません。3x3x3 または 2x2x2 を指定してください。`);
-    }
-
-    function normalizeImportedItem(item, index, defaultPuzzle) {
-      if (!item || typeof item.name !== "string" || typeof item.algorithm !== "string") {
-        throw new Error(`${index + 1}件目の name / algorithm が不正です。`);
-      }
-      const puzzle = normalizePuzzle(item.puzzle ?? item.mode, defaultPuzzle);
-      const algorithm = new Alg(item.algorithm).toString();
-      if (!algorithm.trim()) throw new Error(`${index + 1}件目のアルゴリズムが空です。`);
-      kpuzzles[puzzle].algToTransformation(algorithm);
-      return {
-        id: `custom-${newId()}`,
-        puzzle,
-        name: item.name.trim() || `Imported ${index + 1}`,
-        category: typeof item.category === "string" && item.category.trim() ? item.category.trim() : "その他",
-        algorithm
-      };
-    }
-
-    function readSavedAlgorithms() {
-      try {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) raw = localStorage.getItem(LEGACY_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(parsed)) return [];
-        return parsed.map((item, index) => ({
-          ...item,
-          id: item.id || `migrated-${index}-${newId()}`,
-          // Data saved by the first version had no puzzle field and was 3x3-only.
-          puzzle: normalizePuzzle(item.puzzle ?? item.mode, "3x3x3")
-        }));
-      } catch (error) {
-        console.warn("保存済み手順を読み込めませんでした", error);
-        return [];
-      }
-    }
-
-    function saveCustomAlgorithms() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(algorithms.filter((item) => !String(item.id).startsWith("sample-"))));
-      } catch (error) {
-        throw new Error("ブラウザへの保存に失敗しました。データ量が多い場合は、不要な手順を減らすかJSONを書き出してバックアップしてください。");
-      }
-    }
-
-    function setNotice(message, isError = false) {
-      manageNotice.textContent = message;
-      manageNotice.classList.toggle("error", isError);
-    }
-
-    function getModeAlgorithms() {
-      const query = $("algorithmSearch").value.trim().toLocaleLowerCase();
-      return algorithms.filter((item) => {
-        if (item.puzzle !== currentMode) return false;
-        if (!query) return true;
-        return [item.name, item.category, item.algorithm].some((value) => String(value || "").toLocaleLowerCase().includes(query));
-      });
-    }
-
-    function renderAlgorithmOptions(preferredId) {
-      const modeItems = getModeAlgorithms();
-      const selectedId = preferredId || currentAlgorithm?.id;
-      select.replaceChildren();
-      let previousCategory = null;
-      let group = null;
-      for (const item of modeItems) {
-        const category = item.category || "その他";
-        if (category !== previousCategory) {
-          group = document.createElement("optgroup");
-          group.label = category;
-          select.appendChild(group);
-          previousCategory = category;
-        }
-        const option = document.createElement("option");
-        option.value = item.id;
-        option.textContent = item.name;
-        group.appendChild(option);
-      }
-      const preferredExists = selectedId && modeItems.some((item) => item.id === selectedId);
-      if (preferredExists) select.value = selectedId;
-      else if (modeItems.length) select.value = modeItems[0].id;
-      $("algorithmCount").textContent = `${modeItems.length}件 / 登録総数 ${algorithms.filter((item) => item.puzzle === currentMode).length}件`;
-      return select.value;
-    }
-
-    function setModeUI() {
-      $("mode333").classList.toggle("active", currentMode === "3x3x3");
-      $("mode222").classList.toggle("active", currentMode === "2x2x2");
-      $("puzzleEyebrow").textContent = `3D puzzle · ${currentMode === "3x3x3" ? "3×3×3" : "2×2×2"}`;
-      $("newPuzzle").value = currentMode;
-    }
-
-    function updateStatus(isSolved) {
-      status.classList.toggle("done", isSolved);
-      statusText.textContent = isSolved ? "完成！" : (userMoves.length ? "練習中" : "練習開始");
-      successBanner.classList.toggle("show", isSolved);
-    }
-
-    function renderHistory() {
-      $("moveCount").textContent = String(userMoves.length);
-      moveList.replaceChildren();
-      if (userMoves.length === 0) {
-        const empty = document.createElement("span");
-        empty.className = "empty-moves";
-        empty.textContent = "まだ操作していません";
-        moveList.appendChild(empty);
-        return;
-      }
-      for (const move of userMoves) {
-        const chip = document.createElement("span");
-        chip.className = "move-chip";
-        chip.textContent = move;
-        moveList.appendChild(chip);
-      }
-    }
-
-    function currentStateIsSolved() {
-      const combined = [inverseSetup, ...userMoves].filter(Boolean).join(" ");
-      const transformation = kpuzzle.algToTransformation(combined);
-      return transformation.isIdentityTransformation();
-    }
-
-    function updatePlayerMoves() {
-      player.alg = userMoves.join(" ");
-      player.jumpToEnd({ flash: false });
-    }
-
-    function updateAfterMove() {
-      updatePlayerMoves();
-      renderHistory();
-      updateStatus(currentStateIsSolved());
-    }
-
-    function makePlayer() {
-      if (!customElements.get("twisty-player")) {
-        throw new Error("3Dキューブ部品を読み込めていません。ページを再読み込みしてください。");
-      }
-      // HTML上に配置したtwisty-playerを再利用し、モードと状態だけを更新します。
-      player.puzzle = currentMode;
-      player.experimentalSetupAlg = inverseSetup;
-      player.alg = userMoves.join(" ");
-      player.controlPanel = "none";
-      player.background = "none";
-      player.hintFacelets = "none";
-      player.backView = "top-right";
-      player.experimentalDragInput = "none";
-      player.experimentalMovePressInput = "none";
-      player.tempoScale = 1;
-      player.style.width = "100%";
-      player.style.height = "100%";
-      player.jumpToEnd({ flash: false });
-    }
-
-    function startSelectedAlgorithm() {
-      const selected = algorithms.find((item) => item.id === select.value && item.puzzle === currentMode);
-      if (!selected) return;
-      try {
-        kpuzzle = kpuzzles[currentMode];
-        const parsed = new Alg(selected.algorithm);
-        inverseSetup = parsed.invert().toString();
-        kpuzzle.algToTransformation(inverseSetup);
-        currentAlgorithm = selected;
-        userMoves = [];
-        $("algorithmName").textContent = `${selected.name} · ${selected.category || "その他"}`;
-        $("algorithmText").textContent = selected.algorithm;
-        makePlayer();
-        renderHistory();
-        updateStatus(false);
-        setModeUI();
-      } catch (error) {
-        setNotice(`手順を読み込めません：${error.message}`, true);
-      }
-    }
-
-    function switchMode(mode) {
-      currentMode = normalizePuzzle(mode);
-      $("algorithmSearch").value = "";
-      setModeUI();
-      const selectedId = renderAlgorithmOptions();
-      if (selectedId) startSelectedAlgorithm();
-    }
-
-    function doMove(move) {
-      if (!player || !currentAlgorithm) return;
-      try {
-        kpuzzle.algToTransformation(move);
-        userMoves.push(move);
-        updateAfterMove();
-      } catch (error) {
-        console.error(error);
-        setNotice(`回転を適用できません：${error.message}`, true);
-      }
-    }
-
-    function resetPractice() {
-      if (!currentAlgorithm) return;
-      userMoves = [];
-      makePlayer();
-      renderHistory();
-      updateStatus(false);
-    }
-
-    function undoMove() {
-      if (!userMoves.length) return;
-      userMoves.pop();
-      updateAfterMove();
-    }
-
-    function addAlgorithm() {
-      const name = $("newName").value.trim();
-      const category = $("newCategory").value.trim() || "その他";
-      const algorithm = $("newAlgorithm").value.trim();
-      const puzzle = normalizePuzzle($("newPuzzle").value);
-      if (!name || !algorithm) {
-        setNotice("手順名とアルゴリズムを入力してください。", true);
-        return;
-      }
-      try {
-        const parsed = new Alg(algorithm);
-        const normalized = parsed.toString();
-        if (!normalized.trim()) throw new Error("アルゴリズムが空です。");
-        kpuzzles[puzzle].algToTransformation(normalized);
-        const item = { id: `custom-${newId()}`, puzzle, name, category, algorithm: normalized };
-        algorithms.push(item);
-        saveCustomAlgorithms();
-        if (puzzle === currentMode) {
-          renderAlgorithmOptions(item.id);
-          startSelectedAlgorithm();
-        }
-        $("newName").value = "";
-        $("newCategory").value = "";
-        $("newAlgorithm").value = "";
-        setNotice(`${puzzle === "3x3x3" ? "3×3×3" : "2×2×2"}の手順を登録しました。現在のモードの登録数：${algorithms.filter((a) => a.puzzle === puzzle).length}件`);
-      } catch (error) {
-        setNotice(`登録できません：${error.message}`, true);
-      }
-    }
-
-    function exportAlgorithms() {
-      const customAndSamples = algorithms.map(({ id, ...item }) => item);
-      const blob = new Blob([JSON.stringify(customAndSamples, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "cube-practice-algorithms.json";
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setNotice(`${algorithms.length}件の手順を書き出しました。`);
-    }
-
-    function parseCSV(text) {
-      const rows = [];
-      let row = [];
-      let field = "";
-      let quoted = false;
-      const input = text.replace(/^\uFEFF/, "");
-      for (let i = 0; i < input.length; i++) {
-        const char = input[i];
-        if (quoted) {
-          if (char === '"' && input[i + 1] === '"') { field += '"'; i++; }
-          else if (char === '"') quoted = false;
-          else field += char;
-        } else if (char === '"' && field.length === 0) quoted = true;
-        else if (char === ",") { row.push(field); field = ""; }
-        else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
-        else field += char;
-      }
-      if (quoted) throw new Error("CSVの引用符が閉じられていません。");
-      if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
-      const nonEmptyRows = rows.filter((r) => r.some((cell) => String(cell).trim() !== ""));
-      if (nonEmptyRows.length < 2) throw new Error("CSVにヘッダーとデータ行を用意してください。");
-      const normalizeHeader = (header) => String(header).trim().toLowerCase().replace(/[\s_\-]/g, "");
-      const headers = nonEmptyRows[0].map(normalizeHeader);
-      const findColumn = (...names) => headers.findIndex((h) => names.includes(h));
-      const nameCol = findColumn("name", "手順名", "名称");
-      const categoryCol = findColumn("category", "分類", "カテゴリ");
-      const algCol = findColumn("algorithm", "alg", "手順", "アルゴリズム");
-      const puzzleCol = findColumn("puzzle", "mode", "サイズ", "対象モード");
-      if (nameCol < 0 || algCol < 0) throw new Error("CSVのヘッダーに name と algorithm が必要です。");
-      return nonEmptyRows.slice(1).map((r) => ({
-        name: r[nameCol] ?? "",
-        category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
-        algorithm: r[algCol] ?? "",
-        puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : currentMode
-      }));
-    }
-
-    function isDuplicate(candidate, existingItems) {
-      return existingItems.some((item) => item.puzzle === candidate.puzzle && item.name === candidate.name &&
-        (item.category || "その他") === candidate.category && item.algorithm === candidate.algorithm);
-    }
-
-    async function importAlgorithms(file) {
-      try {
-        const text = await file.text();
-        let rows;
-        const extension = file.name.split(".").pop().toLowerCase();
-        if (extension === "csv") rows = parseCSV(text);
-        else {
-          const parsed = JSON.parse(text);
-          rows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.algorithms) ? parsed.algorithms : null);
-          if (!rows) throw new Error("JSONの最上位は配列、または algorithms 配列を持つオブジェクトにしてください。");
-        }
-
-        const imported = [];
-        const errors = [];
-        let duplicates = 0;
-        for (const [index, rawItem] of rows.entries()) {
-          try {
-            // Old JSON without a puzzle field remains 3x3-compatible.
-            const fallbackPuzzle = extension === "csv" ? currentMode : "3x3x3";
-            const normalized = normalizeImportedItem(rawItem, index, fallbackPuzzle);
-            if (isDuplicate(normalized, algorithms) || isDuplicate(normalized, imported)) {
-              duplicates++;
-              continue;
-            }
-            imported.push(normalized);
-          } catch (error) {
-            errors.push(`${index + 1}行目: ${error.message}`);
-          }
-        }
-
-        if (!imported.length && errors.length) {
-          setNotice(`追加できる手順がありません。重複 ${duplicates}件、エラー ${errors.length}件。${errors.slice(0, 3).join(" / ")}`, true);
-          return;
-        }
-        algorithms = [...algorithms, ...imported];
-        saveCustomAlgorithms();
-        renderAlgorithmOptions(imported.find((item) => item.puzzle === currentMode)?.id || currentAlgorithm?.id);
-        if (imported.some((item) => item.puzzle === currentMode)) startSelectedAlgorithm();
-        const errorSummary = errors.length ? `、エラー ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
-        setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
-      } catch (error) {
-        setNotice(`読み込みできません：${error.message}`, true);
-      } finally {
-        $("importFile").value = "";
-      }
-    }
-
-    function downloadCsvTemplate() {
-      const csv = [
-        "name,category,algorithm,puzzle",
-        '"OLL Sune",OLL,"R U R\' U R U2 R\'",3x3x3',
-        '"2x2 Sune",OLL,"R U R\' U R U2 R\'",2x2x2'
-      ].join("\r\n");
-      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "cube-practice-import-template.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
-      setNotice("CSV見本をダウンロードしました。");
-    }
-
-    async function initialize() {
-      try {
-        // CDNの3Dプレーヤー定義が完了してから、プロパティを設定します。
-        await Promise.race([
-          customElements.whenDefined("twisty-player"),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("3D表示ライブラリを読み込めません。CDNへの接続を確認してください。")), 15000))
-        ]);
-        player = $("cubePlayer");
-        [kpuzzles["2x2x2"], kpuzzles["3x3x3"]] = await Promise.all([cube2x2x2.kpuzzle(), cube3x3x3.kpuzzle()]);
-        algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
-        currentMode = "3x3x3";
-        setModeUI();
-        renderAlgorithmOptions();
-        startSelectedAlgorithm();
-        $("statusText").textContent = "練習開始";
-      } catch (error) {
-        console.error(error);
-        viewer.textContent = "キューブライブラリの読み込みに失敗しました。インターネット接続を確認して、ページを再読み込みしてください。";
-        setNotice(`初期化エラー：${error.message}`, true);
-        $("statusText").textContent = "読み込みエラー";
-      }
-    }
-
-    $("mode333").addEventListener("click", () => switchMode("3x3x3"));
-    $("mode222").addEventListener("click", () => switchMode("2x2x2"));
-    $("algorithmSearch").addEventListener("input", () => {
-      const selectedId = renderAlgorithmOptions();
-      if (selectedId && selectedId !== currentAlgorithm?.id) startSelectedAlgorithm();
-    });
-    select.addEventListener("change", startSelectedAlgorithm);
-    $("resetButton").addEventListener("click", resetPractice);
-    $("resetButtonBottom").addEventListener("click", resetPractice);
-    $("undoButton").addEventListener("click", undoMove);
-    $("faceGrid").addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-move]");
-      if (button) doMove(button.dataset.move);
-    });
-    $("addAlgorithmButton").addEventListener("click", addAlgorithm);
-    $("exportButton").addEventListener("click", exportAlgorithms);
-    $("csvTemplateButton").addEventListener("click", downloadCsvTemplate);
-    $("importFile").addEventListener("change", (event) => {
-      const file = event.target.files?.[0];
-      if (file) importAlgorithms(file);
-    });
-
-    initialize();
-  </script>
+  <script src="./cube-app.js" defer></script>
 </body>
 </html>

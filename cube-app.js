@@ -1,0 +1,730 @@
+/* Cube Practice - offline 3D cube engine (no external libraries) */
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "cube-practice-algorithms-v2";
+  const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
+  const FACE_COLORS = {
+    "+x": "#d92f3a", // R: red
+    "-x": "#ff8a22", // L: orange
+    "+y": "#f7f7f2", // U: white
+    "-y": "#ffd52a", // D: yellow
+    "+z": "#19a65b", // F: green
+    "-z": "#2874d8"  // B: blue
+  };
+  const DIRECTIONS = {
+    "+x": [1, 0, 0], "-x": [-1, 0, 0],
+    "+y": [0, 1, 0], "-y": [0, -1, 0],
+    "+z": [0, 0, 1], "-z": [0, 0, -1]
+  };
+  const FACE_ORDER = ["+z", "-z", "+x", "-x", "+y", "-y"];
+  const FACE_CLASSES = {
+    "+z": "front", "-z": "back", "+x": "right", "-x": "left", "+y": "up", "-y": "down"
+  };
+  const DEFAULT_ALGORITHMS = [
+    { id: "sample-333-basic", puzzle: "3x3x3", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
+    { id: "sample-333-sune", puzzle: "3x3x3", name: "Sune", category: "OLL", algorithm: "R U R' U R U2 R'" },
+    { id: "sample-333-oll-cross", puzzle: "3x3x3", name: "OLL：クロス", category: "OLL", algorithm: "F R U R' U' F'" },
+    { id: "sample-222-basic", puzzle: "2x2x2", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
+    { id: "sample-222-sune", puzzle: "2x2x2", name: "Sune", category: "OLL相当", algorithm: "R U R' U R U2 R'" },
+    { id: "sample-222-twist", puzzle: "2x2x2", name: "2×2練習手順", category: "基本", algorithm: "R U2 R' U' R U' R'" }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const select = $("algorithmSelect");
+  const viewer = $("viewer");
+  const scene = $("cubeScene");
+  const moveList = $("moveList");
+  const status = $("status");
+  const statusText = $("statusText");
+  const successBanner = $("successBanner");
+  const manageNotice = $("manageNotice");
+
+  let algorithms = [];
+  let currentAlgorithm = null;
+  let currentMode = "3x3x3";
+  let inverseSetupMoves = [];
+  let userMoves = [];
+  let cubeletElements = new Map();
+  let renderedMode = null;
+  let cameraX = -25;
+  let cameraY = -35;
+  let pointerDrag = null;
+
+  function newId() {
+    return globalThis.crypto?.randomUUID?.() || `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function normalizePuzzle(value, fallback = "3x3x3") {
+    const normalized = String(value ?? "").trim().toLowerCase().replaceAll("×", "x").replaceAll(" ", "");
+    if (["2x2", "2x2x2", "222", "2"].includes(normalized)) return "2x2x2";
+    if (["3x3", "3x3x3", "333", "3", ""].includes(normalized)) return normalized ? "3x3x3" : fallback;
+    throw new Error(`対象モード「${value}」は認識できません。3x3x3 または 2x2x2 を指定してください。`);
+  }
+
+  function skipWhitespace(input, index) {
+    while (index < input.length && /\s/.test(input[index])) index++;
+    return index;
+  }
+
+  function parseAlgorithm(source) {
+    const input = String(source ?? "")
+      .replace(/[’′＇]/g, "'")
+      .replace(/Ｕ/g, "U").replace(/Ｄ/g, "D").replace(/Ｒ/g, "R")
+      .replace(/Ｌ/g, "L").replace(/Ｆ/g, "F").replace(/Ｂ/g, "B")
+      .replace(/\/\/[^\n]*/g, "")
+      .replace(/^\s*#.*$/gm, "");
+    let index = 0;
+
+    function parseSequence(stops = []) {
+      const result = [];
+      while (true) {
+        index = skipWhitespace(input, index);
+        if (index >= input.length || stops.includes(input[index])) break;
+        const ch = input[index];
+
+        if (ch === "(") {
+          index++;
+          const group = parseSequence([")"]);
+          if (input[index] !== ")") throw new Error("括弧 ) が不足しています。");
+          index++;
+          index = skipWhitespace(input, index);
+          const repeatMatch = input.slice(index).match(/^([2-9])/);
+          const repeat = repeatMatch ? Number(repeatMatch[1]) : 1;
+          if (repeatMatch) index++;
+          if (!group.length) throw new Error("空の括弧は使用できません。");
+          if (result.length + group.length * repeat > 5000) throw new Error("手順が長すぎます。");
+          for (let n = 0; n < repeat; n++) result.push(...group);
+          continue;
+        }
+
+        if (ch === "[") {
+          index++;
+          const left = parseSequence([",", ":", "]"]);
+          const separator = input[index];
+          if (separator !== "," && separator !== ":") throw new Error("[A, B] または [A: B] の形式が正しくありません。");
+          index++;
+          const right = parseSequence(["]"]);
+          if (input[index] !== "]") throw new Error("括弧 ] が不足しています。");
+          index++;
+          if (!left.length || !right.length) throw new Error("交換子・共役子の中身が空です。");
+          result.push(...left, ...right, ...invertMoves(left));
+          if (separator === ",") result.push(...invertMoves(right));
+          continue;
+        }
+
+        const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|')?/);
+        if (!match) throw new Error(`「${ch}」は対応していない記号です。基本面記号 U/D/R/L/F/B、回転 x/y/z、幅広回転 r/u/f 等を確認してください。`);
+        const token = match[0].replace(/2'$/, "2");
+        result.push(token);
+        index += match[0].length;
+      }
+      return result;
+    }
+
+    const moves = parseSequence();
+    index = skipWhitespace(input, index);
+    if (index < input.length) throw new Error(`「${input[index]}」の位置を解釈できません。`);
+    if (!moves.length) throw new Error("アルゴリズムが空です。");
+    return moves;
+  }
+
+  function invertMove(move) {
+    if (move.endsWith("2")) return move;
+    return move.endsWith("'") ? move.slice(0, -1) : `${move}'`;
+  }
+
+  function invertMoves(moves) {
+    return [...moves].reverse().map(invertMove);
+  }
+
+  function getMoveSpec(base, size) {
+    const isWide = base.endsWith("w") || /^[urfdlb]$/.test(base);
+    const face = base.endsWith("w") ? base[0].toUpperCase() : (isWide ? base.toUpperCase() : base);
+    const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
+    const allLayers = [...coords];
+    const faceSpecs = {
+      U: { axis: "y", layers: [1], quarter: 1 },
+      D: { axis: "y", layers: [-1], quarter: -1 },
+      R: { axis: "x", layers: [1], quarter: -1 },
+      L: { axis: "x", layers: [-1], quarter: 1 },
+      F: { axis: "z", layers: [1], quarter: -1 },
+      B: { axis: "z", layers: [-1], quarter: 1 }
+    };
+    let spec;
+    if (faceSpecs[base]) {
+      spec = { ...faceSpecs[base], layers: [...faceSpecs[base].layers] };
+    } else if (isWide && faceSpecs[face]) {
+      const baseSpec = faceSpecs[face];
+      const sign = baseSpec.layers[0];
+      spec = { ...baseSpec, layers: size === "2x2x2" ? allLayers : [sign, 0] };
+    } else if (base === "M") {
+      if (size !== "3x3x3") throw new Error("M回転は3×3×3のみ対応しています。");
+      spec = { axis: "x", layers: [0], quarter: 1 };
+    } else if (base === "E") {
+      if (size !== "3x3x3") throw new Error("E回転は3×3×3のみ対応しています。");
+      spec = { axis: "y", layers: [0], quarter: -1 };
+    } else if (base === "S") {
+      if (size !== "3x3x3") throw new Error("S回転は3×3×3のみ対応しています。");
+      spec = { axis: "z", layers: [0], quarter: -1 };
+    } else if (base === "x") spec = { axis: "x", layers: allLayers, quarter: -1 };
+    else if (base === "y") spec = { axis: "y", layers: allLayers, quarter: 1 };
+    else if (base === "z") spec = { axis: "z", layers: allLayers, quarter: -1 };
+    else throw new Error(`回転 ${base} は対応していません。`);
+    return spec;
+  }
+
+  function rotateVector(vector, axis, direction) {
+    const [x, y, z] = vector;
+    if (axis === "x") return direction > 0 ? [x, -z, y] : [x, z, -y];
+    if (axis === "y") return direction > 0 ? [z, y, -x] : [-z, y, x];
+    return direction > 0 ? [-y, x, z] : [y, -x, z];
+  }
+
+  function vectorKey(vector) {
+    const [x, y, z] = vector;
+    if (x === 1) return "+x";
+    if (x === -1) return "-x";
+    if (y === 1) return "+y";
+    if (y === -1) return "-y";
+    if (z === 1) return "+z";
+    return "-z";
+  }
+
+  function applyMove(state, move, size) {
+    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
+    const base = move.replace(/(2|')$/, "");
+    const spec = getMoveSpec(base, size);
+    const steps = suffix === "2" ? 2 : 1;
+    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
+    for (const cubie of state) {
+      if (!spec.layers.includes(cubie[spec.axis])) continue;
+      for (let step = 0; step < steps; step++) {
+        const rotated = rotateVector([cubie.x, cubie.y, cubie.z], spec.axis, direction);
+        [cubie.x, cubie.y, cubie.z] = rotated;
+        const nextStickers = {};
+        for (const [normal, color] of Object.entries(cubie.stickers)) {
+          nextStickers[vectorKey(rotateVector(DIRECTIONS[normal], spec.axis, direction))] = color;
+        }
+        cubie.stickers = nextStickers;
+      }
+    }
+  }
+
+  function makeSolvedState(size) {
+    const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
+    const state = [];
+    for (const x of coords) for (const y of coords) for (const z of coords) {
+      const stickers = {};
+      if (x === 1) stickers["+x"] = FACE_COLORS["+x"];
+      if (x === -1) stickers["-x"] = FACE_COLORS["-x"];
+      if (y === 1) stickers["+y"] = FACE_COLORS["+y"];
+      if (y === -1) stickers["-y"] = FACE_COLORS["-y"];
+      if (z === 1) stickers["+z"] = FACE_COLORS["+z"];
+      if (z === -1) stickers["-z"] = FACE_COLORS["-z"];
+      state.push({ id: `${x},${y},${z}`, home: [x, y, z], x, y, z, stickers });
+    }
+    return state;
+  }
+
+  function buildCurrentState() {
+    const state = makeSolvedState(currentMode);
+    for (const move of [...inverseSetupMoves, ...userMoves]) applyMove(state, move, currentMode);
+    return state;
+  }
+
+  function stateIsSolved(state) {
+    const size = currentMode === "2x2x2" ? 2 : 3;
+    const faces = [
+      ["x", 1, "+x"], ["x", -1, "-x"],
+      ["y", 1, "+y"], ["y", -1, "-y"],
+      ["z", 1, "+z"], ["z", -1, "-z"]
+    ];
+    for (const [axis, side, normal] of faces) {
+      const faceColors = state
+        .filter((cubie) => cubie[axis] === side)
+        .map((cubie) => cubie.stickers[normal]);
+      if (faceColors.length !== size * size || faceColors.some((color) => !color || color !== faceColors[0])) return false;
+    }
+    return true;
+  }
+
+  function newIdForSaved() {
+    return newId();
+  }
+
+  function readSavedAlgorithms() {
+    try {
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map((item, index) => ({
+        ...item,
+        id: item.id || `migrated-${index}-${newIdForSaved()}`,
+        puzzle: normalizePuzzle(item.puzzle ?? item.mode, "3x3x3")
+      }));
+    } catch (error) {
+      console.warn("保存済み手順を読み込めませんでした", error);
+      return [];
+    }
+  }
+
+  function saveCustomAlgorithms() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(algorithms.filter((item) => !String(item.id).startsWith("sample-"))));
+    } catch (error) {
+      throw new Error("ブラウザへの保存に失敗しました。不要な手順を減らすかJSONを書き出してバックアップしてください。");
+    }
+  }
+
+  function setNotice(message, isError = false) {
+    manageNotice.textContent = message;
+    manageNotice.classList.toggle("error", isError);
+  }
+
+  function getModeAlgorithms() {
+    const query = $("algorithmSearch").value.trim().toLocaleLowerCase();
+    return algorithms.filter((item) => {
+      if (item.puzzle !== currentMode) return false;
+      if (!query) return true;
+      return [item.name, item.category, item.algorithm].some((value) => String(value || "").toLocaleLowerCase().includes(query));
+    });
+  }
+
+  function renderAlgorithmOptions(preferredId) {
+    const modeItems = getModeAlgorithms();
+    const selectedId = preferredId || currentAlgorithm?.id;
+    select.replaceChildren();
+    let previousCategory = null;
+    let group = null;
+    for (const item of modeItems) {
+      const category = item.category || "その他";
+      if (category !== previousCategory) {
+        group = document.createElement("optgroup");
+        group.label = category;
+        select.appendChild(group);
+        previousCategory = category;
+      }
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      group.appendChild(option);
+    }
+    const preferredExists = selectedId && modeItems.some((item) => item.id === selectedId);
+    if (preferredExists) select.value = selectedId;
+    else if (modeItems.length) select.value = modeItems[0].id;
+    $("algorithmCount").textContent = `${modeItems.length}件 / 登録総数 ${algorithms.filter((item) => item.puzzle === currentMode).length}件`;
+    return select.value;
+  }
+
+  function setModeUI() {
+    $("mode333").classList.toggle("active", currentMode === "3x3x3");
+    $("mode222").classList.toggle("active", currentMode === "2x2x2");
+    $("puzzleEyebrow").textContent = `3D puzzle · ${currentMode === "3x3x3" ? "3×3×3" : "2×2×2"}`;
+    $("newPuzzle").value = currentMode;
+  }
+
+  function updateStatus(isSolved) {
+    status.classList.toggle("done", isSolved && Boolean(currentAlgorithm));
+    statusText.textContent = !currentAlgorithm ? "手順未選択" : (isSolved ? "完成！" : (userMoves.length ? "練習中" : "練習開始"));
+    successBanner.classList.toggle("show", isSolved && Boolean(currentAlgorithm));
+  }
+
+  function renderHistory() {
+    $("moveCount").textContent = String(userMoves.length);
+    moveList.replaceChildren();
+    if (userMoves.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "empty-moves";
+      empty.textContent = "まだ操作していません";
+      moveList.appendChild(empty);
+      return;
+    }
+    for (const move of userMoves) {
+      const chip = document.createElement("span");
+      chip.className = "move-chip";
+      chip.textContent = move.replace(/'/g, "′");
+      moveList.appendChild(chip);
+    }
+  }
+
+  function createCubeletElement(cubieSize) {
+    const element = document.createElement("div");
+    element.className = "cubelet";
+    element.style.width = `${cubieSize}px`;
+    element.style.height = `${cubieSize}px`;
+    for (const normal of FACE_ORDER) {
+      const face = document.createElement("div");
+      face.className = `cube-face ${FACE_CLASSES[normal]}`;
+      face.dataset.normal = normal;
+      element.appendChild(face);
+    }
+    return element;
+  }
+
+  function rebuildCubeletElements(state) {
+    scene.replaceChildren();
+    cubeletElements = new Map();
+    const n = currentMode === "2x2x2" ? 2 : 3;
+    const gap = n === 3 ? 5 : 6;
+    const cubieSize = (220 - (n - 1) * gap) / n;
+    const spacing = cubieSize + gap;
+    scene.style.setProperty("--cubie-half", `${cubieSize / 2}px`);
+    for (const cubie of state) {
+      const element = createCubeletElement(cubieSize);
+      element.dataset.id = cubie.id;
+      scene.appendChild(element);
+      cubeletElements.set(cubie.id, element);
+    }
+    scene.dataset.mode = currentMode;
+    scene.dataset.spacing = String(spacing);
+    renderedMode = currentMode;
+  }
+
+  function renderCube() {
+    const state = buildCurrentState();
+    const n = currentMode === "2x2x2" ? 2 : 3;
+    const gap = n === 3 ? 5 : 6;
+    const cubieSize = (220 - (n - 1) * gap) / n;
+    const spacing = cubieSize + gap;
+    const coordinateScale = n === 2 ? 0.5 : 1;
+    if (renderedMode !== currentMode || cubeletElements.size !== state.length) rebuildCubeletElements(state);
+    for (const cubie of state) {
+      const element = cubeletElements.get(cubie.id);
+      if (!element) continue;
+      element.style.transform = `translate3d(${cubie.x * spacing * coordinateScale}px, ${-cubie.y * spacing * coordinateScale}px, ${cubie.z * spacing * coordinateScale}px) translate(-50%, -50%)`;
+      for (const face of element.children) {
+        const color = cubie.stickers[face.dataset.normal];
+        face.style.background = color || "#111a28";
+        face.classList.toggle("has-sticker", Boolean(color));
+      }
+    }
+  }
+
+  function updateAfterMove() {
+    renderCube();
+    renderHistory();
+    updateStatus(stateIsSolved(buildCurrentState()));
+  }
+
+  function startSelectedAlgorithm() {
+    const selected = algorithms.find((item) => item.id === select.value && item.puzzle === currentMode);
+    currentAlgorithm = selected || null;
+    userMoves = [];
+    inverseSetupMoves = [];
+    if (!selected) {
+      $("algorithmName").textContent = "手順がありません";
+      $("algorithmText").textContent = "手順をインポートまたは登録してください。";
+      renderCube();
+      renderHistory();
+      updateStatus(false);
+      return;
+    }
+    try {
+      const parsed = parseAlgorithm(selected.algorithm);
+      // Validate each move against the selected puzzle before storing it.
+      const testState = makeSolvedState(currentMode);
+      for (const move of parsed) applyMove(testState, move, currentMode);
+      inverseSetupMoves = invertMoves(parsed);
+      // Build once now to catch any unsupported inverse move as well.
+      buildCurrentState();
+      $("algorithmName").textContent = `${selected.name} · ${selected.category || "その他"}`;
+      $("algorithmText").textContent = selected.algorithm;
+      renderCube();
+      renderHistory();
+      updateStatus(false);
+      setModeUI();
+    } catch (error) {
+      currentAlgorithm = null;
+      inverseSetupMoves = [];
+      renderCube();
+      setNotice(`手順を読み込めません：${error.message}`, true);
+    }
+  }
+
+  function switchMode(mode) {
+    currentMode = normalizePuzzle(mode);
+    $("algorithmSearch").value = "";
+    setModeUI();
+    const selectedId = renderAlgorithmOptions();
+    if (selectedId) startSelectedAlgorithm();
+    else startSelectedAlgorithm();
+  }
+
+  function doMove(move) {
+    if (!currentAlgorithm) return;
+    try {
+      const testState = buildCurrentState();
+      applyMove(testState, move, currentMode);
+      userMoves.push(move);
+      updateAfterMove();
+    } catch (error) {
+      console.error(error);
+      setNotice(`回転を適用できません：${error.message}`, true);
+    }
+  }
+
+  function resetPractice() {
+    userMoves = [];
+    renderCube();
+    renderHistory();
+    updateStatus(stateIsSolved(buildCurrentState()));
+  }
+
+  function undoMove() {
+    if (!userMoves.length) return;
+    userMoves.pop();
+    updateAfterMove();
+  }
+
+  function addAlgorithm() {
+    const name = $("newName").value.trim();
+    const category = $("newCategory").value.trim() || "その他";
+    const algorithm = $("newAlgorithm").value.trim();
+    const puzzle = normalizePuzzle($("newPuzzle").value);
+    if (!name || !algorithm) {
+      setNotice("手順名とアルゴリズムを入力してください。", true);
+      return;
+    }
+    try {
+      const moves = parseAlgorithm(algorithm);
+      const testState = makeSolvedState(puzzle);
+      for (const move of moves) applyMove(testState, move, puzzle);
+      const normalized = moves.join(" ");
+      const item = { id: `custom-${newId()}`, puzzle, name, category, algorithm: normalized };
+      algorithms.push(item);
+      saveCustomAlgorithms();
+      if (puzzle === currentMode) {
+        renderAlgorithmOptions(item.id);
+        startSelectedAlgorithm();
+      }
+      $("newName").value = "";
+      $("newCategory").value = "";
+      $("newAlgorithm").value = "";
+      setNotice(`${puzzle === "3x3x3" ? "3×3×3" : "2×2×2"}の手順を登録しました。現在のモードの登録数：${algorithms.filter((a) => a.puzzle === puzzle).length}件`);
+    } catch (error) {
+      setNotice(`登録できません：${error.message}`, true);
+    }
+  }
+
+  function exportAlgorithms() {
+    const customAndSamples = algorithms.map(({ id, ...item }) => item);
+    const blob = new Blob([JSON.stringify(customAndSamples, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "cube-practice-algorithms.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice(`${algorithms.length}件の手順を書き出しました。`);
+  }
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+    const input = text.replace(/^\uFEFF/, "");
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      if (quoted) {
+        if (char === '"' && input[i + 1] === '"') { field += '"'; i++; }
+        else if (char === '"') quoted = false;
+        else field += char;
+      } else if (char === '"' && field.length === 0) quoted = true;
+      else if (char === ",") { row.push(field); field = ""; }
+      else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
+      else field += char;
+    }
+    if (quoted) throw new Error("CSVの引用符が閉じられていません。");
+    if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
+    const nonEmptyRows = rows.filter((r) => r.some((cell) => String(cell).trim() !== ""));
+    if (nonEmptyRows.length < 2) throw new Error("CSVにヘッダーとデータ行を用意してください。");
+    const normalizeHeader = (header) => String(header).trim().toLowerCase().replace(/[\s_\-]/g, "");
+    const headers = nonEmptyRows[0].map(normalizeHeader);
+    const findColumn = (...names) => headers.findIndex((h) => names.includes(h));
+    const nameCol = findColumn("name", "手順名", "名称");
+    const categoryCol = findColumn("category", "分類", "カテゴリ");
+    const algCol = findColumn("algorithm", "alg", "手順", "アルゴリズム");
+    const puzzleCol = findColumn("puzzle", "mode", "サイズ", "対象モード");
+    if (nameCol < 0 || algCol < 0) throw new Error("CSVのヘッダーに name と algorithm が必要です。");
+    return nonEmptyRows.slice(1).map((r) => ({
+      name: r[nameCol] ?? "",
+      category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
+      algorithm: r[algCol] ?? "",
+      puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : currentMode
+    }));
+  }
+
+  function isDuplicate(candidate, existingItems) {
+    return existingItems.some((item) => item.puzzle === candidate.puzzle && item.name === candidate.name &&
+      (item.category || "その他") === candidate.category && item.algorithm === candidate.algorithm);
+  }
+
+  async function importAlgorithms(file) {
+    try {
+      const text = await file.text();
+      let rows;
+      const extension = file.name.split(".").pop().toLowerCase();
+      if (extension === "csv") rows = parseCSV(text);
+      else {
+        const parsed = JSON.parse(text);
+        rows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.algorithms) ? parsed.algorithms : null);
+        if (!rows) throw new Error("JSONの最上位は配列、または algorithms 配列を持つオブジェクトにしてください。");
+      }
+
+      const imported = [];
+      const errors = [];
+      let duplicates = 0;
+      for (const [index, rawItem] of rows.entries()) {
+        try {
+          if (!rawItem || typeof rawItem.name !== "string" || typeof rawItem.algorithm !== "string") {
+            throw new Error("name / algorithm が不正です。");
+          }
+          const fallbackPuzzle = extension === "csv" ? currentMode : "3x3x3";
+          const puzzle = normalizePuzzle(rawItem.puzzle ?? rawItem.mode, fallbackPuzzle);
+          const moves = parseAlgorithm(rawItem.algorithm);
+          const testState = makeSolvedState(puzzle);
+          for (const move of moves) applyMove(testState, move, puzzle);
+          const normalized = {
+            id: `custom-${newId()}`,
+            puzzle,
+            name: rawItem.name.trim() || `Imported ${index + 1}`,
+            category: typeof rawItem.category === "string" && rawItem.category.trim() ? rawItem.category.trim() : "その他",
+            algorithm: moves.join(" ")
+          };
+          if (isDuplicate(normalized, algorithms) || isDuplicate(normalized, imported)) { duplicates++; continue; }
+          imported.push(normalized);
+        } catch (error) {
+          errors.push(`${index + 1}行目: ${error.message}`);
+        }
+      }
+
+      if (!imported.length && errors.length) {
+        setNotice(`追加できる手順がありません。重複 ${duplicates}件、エラー ${errors.length}件。${errors.slice(0, 3).join(" / ")}`, true);
+        return;
+      }
+      algorithms = [...algorithms, ...imported];
+      saveCustomAlgorithms();
+      renderAlgorithmOptions(imported.find((item) => item.puzzle === currentMode)?.id || currentAlgorithm?.id);
+      if (imported.some((item) => item.puzzle === currentMode)) startSelectedAlgorithm();
+      const errorSummary = errors.length ? `、エラー ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
+      setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
+    } catch (error) {
+      setNotice(`読み込みできません：${error.message}`, true);
+    } finally {
+      $("importFile").value = "";
+    }
+  }
+
+  function downloadCsvTemplate() {
+    const csv = [
+      "name,category,algorithm,puzzle",
+      '"OLL Sune",OLL,"R U R\' U R U2 R\'",3x3x3',
+      '"2x2 Sune",OLL,"R U R\' U R U2 R\'",2x2x2'
+    ].join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "cube-practice-import-template.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice("CSV見本をダウンロードしました。");
+  }
+
+  function setCamera() {
+    scene.style.transform = `rotateX(${cameraX}deg) rotateY(${cameraY}deg)`;
+  }
+
+  function initializeCameraControls() {
+    viewer.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      pointerDrag = { x: event.clientX, y: event.clientY, cameraX, cameraY };
+      viewer.setPointerCapture(event.pointerId);
+      viewer.classList.add("dragging");
+    });
+    viewer.addEventListener("pointermove", (event) => {
+      if (!pointerDrag) return;
+      const dx = event.clientX - pointerDrag.x;
+      const dy = event.clientY - pointerDrag.y;
+      cameraY = pointerDrag.cameraY + dx * 0.65;
+      cameraX = Math.max(-75, Math.min(75, pointerDrag.cameraX - dy * 0.55));
+      setCamera();
+    });
+    const stop = () => { pointerDrag = null; viewer.classList.remove("dragging"); };
+    viewer.addEventListener("pointerup", stop);
+    viewer.addEventListener("pointercancel", stop);
+    setCamera();
+  }
+
+  function registerOfflineSupport() {
+    const label = $("offlineStatus");
+    const updateNetworkLabel = () => {
+      if (!navigator.onLine) label.textContent = "オフライン";
+      else label.textContent = "オンライン";
+    };
+    updateNetworkLabel();
+    window.addEventListener("online", updateNetworkLabel);
+    window.addEventListener("offline", updateNetworkLabel);
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("https")) {
+      navigator.serviceWorker.register("./service-worker.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => {
+          label.textContent = navigator.onLine ? "オフライン利用準備OK" : "オフライン動作中";
+        })
+        .catch((error) => {
+          console.warn("Service Worker registration failed:", error);
+          label.textContent = navigator.onLine ? "オンライン" : "オフライン（キャッシュ未設定）";
+        });
+    } else if (location.protocol === "file:") {
+      label.textContent = "ローカル実行";
+    }
+  }
+
+  function initialize() {
+    try {
+      algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
+      initializeCameraControls();
+      currentMode = "3x3x3";
+      setModeUI();
+      const selectedId = renderAlgorithmOptions();
+      if (selectedId) startSelectedAlgorithm();
+      else startSelectedAlgorithm();
+      $("statusText").textContent = "練習開始";
+      registerOfflineSupport();
+    } catch (error) {
+      console.error(error);
+      viewer.textContent = `初期化エラー：${error.message}`;
+      setNotice(`初期化エラー：${error.message}`, true);
+      statusText.textContent = "読み込みエラー";
+    }
+  }
+
+  $("mode333").addEventListener("click", () => switchMode("3x3x3"));
+  $("mode222").addEventListener("click", () => switchMode("2x2x2"));
+  $("algorithmSearch").addEventListener("input", () => {
+    const selectedId = renderAlgorithmOptions();
+    if (selectedId && selectedId !== currentAlgorithm?.id) startSelectedAlgorithm();
+    else if (!selectedId) startSelectedAlgorithm();
+  });
+  select.addEventListener("change", startSelectedAlgorithm);
+  $("resetButton").addEventListener("click", resetPractice);
+  $("resetButtonBottom").addEventListener("click", resetPractice);
+  $("undoButton").addEventListener("click", undoMove);
+  $("faceGrid").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-move]");
+    if (button) doMove(button.dataset.move);
+  });
+  $("addAlgorithmButton").addEventListener("click", addAlgorithm);
+  $("exportButton").addEventListener("click", exportAlgorithms);
+  $("csvTemplateButton").addEventListener("click", downloadCsvTemplate);
+  $("importFile").addEventListener("change", (event) => {
+    const file = event.target.files?.[0];
+    if (file) importAlgorithms(file);
+  });
+
+  initialize();
+})();

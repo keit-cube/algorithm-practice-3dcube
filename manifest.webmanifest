@@ -1,0 +1,10 @@
+{
+  "name": "Cube Practice",
+  "short_name": "Cube Practice",
+  "description": "2x2x2 / 3x3x3 algorithm training",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1421",
+  "theme_color": "#101827"
+}
