@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
   <title>Cube Practice | 手順練習</title>
+  <script type="module" src="https://cdn.cubing.net/v0/js/cubing/twisty"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -141,7 +142,9 @@
           <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
         </div>
         <div class="cube-area">
-          <div id="viewer" aria-label="3Dルービックキューブ"></div>
+          <div id="viewer" aria-label="3Dルービックキューブ">
+            <twisty-player id="cubePlayer" puzzle="3x3x3" background="none" control-panel="none" hint-facelets="none"></twisty-player>
+          </div>
           <div class="cube-help"><span>面の回転は下のボタンで操作します</span><span>視点は3D表示内で調整できます</span></div>
         </div>
         <div class="section">
@@ -251,7 +254,6 @@
 
   <script type="module">
     import { Alg } from "https://cdn.cubing.net/v0/js/cubing/alg";
-    import { TwistyPlayer } from "https://cdn.cubing.net/v0/js/cubing/twisty";
     import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzles";
 
     const STORAGE_KEY = "cube-practice-algorithms-v2";
@@ -268,6 +270,7 @@
     const $ = (id) => document.getElementById(id);
     const select = $("algorithmSelect");
     const viewer = $("viewer");
+    let player = $("cubePlayer");
     const moveList = $("moveList");
     const status = $("status");
     const statusText = $("statusText");
@@ -279,7 +282,6 @@
     let currentMode = "3x3x3";
     let inverseSetup = "";
     let userMoves = [];
-    let player = null;
     let kpuzzles = {};
     let kpuzzle = null;
 
@@ -426,20 +428,22 @@
     }
 
     function makePlayer() {
-      if (player) player.remove();
-      player = new TwistyPlayer({
-        puzzle: currentMode,
-        experimentalSetupAlg: inverseSetup,
-        alg: userMoves.join(" "),
-        controlPanel: "none",
-        background: "none",
-        hintFacelets: "none",
-        backView: "top-right",
-        experimentalDragInput: "none",
-        experimentalMovePressInput: "none",
-        tempoScale: 1
-      });
-      viewer.replaceChildren(player);
+      if (!customElements.get("twisty-player")) {
+        throw new Error("3Dキューブ部品を読み込めていません。ページを再読み込みしてください。");
+      }
+      // HTML上に配置したtwisty-playerを再利用し、モードと状態だけを更新します。
+      player.puzzle = currentMode;
+      player.experimentalSetupAlg = inverseSetup;
+      player.alg = userMoves.join(" ");
+      player.controlPanel = "none";
+      player.background = "none";
+      player.hintFacelets = "none";
+      player.backView = "top-right";
+      player.experimentalDragInput = "none";
+      player.experimentalMovePressInput = "none";
+      player.tempoScale = 1;
+      player.style.width = "100%";
+      player.style.height = "100%";
       player.jumpToEnd({ flash: false });
     }
 
@@ -647,6 +651,12 @@
 
     async function initialize() {
       try {
+        // CDNの3Dプレーヤー定義が完了してから、プロパティを設定します。
+        await Promise.race([
+          customElements.whenDefined("twisty-player"),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("3D表示ライブラリを読み込めません。CDNへの接続を確認してください。")), 15000))
+        ]);
+        player = $("cubePlayer");
         [kpuzzles["2x2x2"], kpuzzles["3x3x3"]] = await Promise.all([cube2x2x2.kpuzzle(), cube3x3x3.kpuzzle()]);
         algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
         currentMode = "3x3x3";
