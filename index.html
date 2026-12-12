@@ -36,6 +36,10 @@
     h1 { font-size:20px; margin:0; letter-spacing:.02em; }
     .subtitle { margin:4px 0 0; color:var(--muted); font-size:12px; }
     .top-note { color:var(--muted); font-size:12px; }
+    .header-actions { display:flex; align-items:center; gap:12px; }
+    .settings-trigger { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+    .panel-head-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+    .panel-head-actions .btn { white-space:nowrap; }
     .layout { display:grid; grid-template-columns:minmax(0, 1.12fr) minmax(360px, .88fr); gap:18px; align-items:start; }
     .panel { background:linear-gradient(180deg,rgba(26,39,59,.97),rgba(19,29,45,.97)); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; }
     .panel-head { padding:18px 20px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(255,255,255,.06); }
@@ -136,6 +140,27 @@
     .palette-item { display:flex; align-items:center; justify-content:space-between; gap:7px; padding:7px 8px; border:1px solid #2a3b53; border-radius:9px; background:#101a29; color:#dce7f5; font-size:11px; }
     .palette-item input[type="color"] { width:38px; height:30px; padding:2px; border:1px solid #4a607d; border-radius:7px; background:#0d1421; cursor:pointer; }
     .settings-note { margin:8px 0 0; color:#8fa2ba; font-size:10px; line-height:1.55; }
+    .palette-reset-row { display:flex; justify-content:flex-end; margin-top:10px; }
+    .settings-dialog {
+      width:min(560px, calc(100vw - 24px));
+      max-width:none;
+      max-height:min(86dvh, 760px);
+      padding:0;
+      border:1px solid var(--line);
+      border-radius:18px;
+      color:var(--text);
+      background:linear-gradient(180deg,rgba(26,39,59,.99),rgba(13,20,33,.99));
+      box-shadow:0 24px 80px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .settings-dialog::backdrop { background:rgba(3,8,16,.76); backdrop-filter:blur(4px); }
+    .settings-dialog[open] { animation:settings-dialog-in .16s ease-out; }
+    @keyframes settings-dialog-in { from { opacity:0; transform:translateY(8px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+    .settings-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 17px; border-bottom:1px solid rgba(255,255,255,.08); }
+    .settings-dialog-head h2 { margin:0; font-size:15px; }
+    .settings-dialog-body { padding:0 17px 16px; max-height:calc(min(86dvh, 760px) - 58px); overflow:auto; overscroll-behavior:contain; }
+    .settings-dialog .settings-block:first-child { border-top:0; }
+    .settings-dialog-close { min-width:36px; min-height:34px; padding:5px 10px; font-size:18px; line-height:1; }
     .settings-notice { min-height:16px; margin-top:7px; color:var(--good); font-size:10px; }
     .notice { min-height:17px; margin-top:8px; font-size:11px; color:var(--muted); }
     .notice.error { color:var(--danger); }
@@ -164,6 +189,8 @@
     @media (max-width: 640px) {
       .wrap { width: calc(100% - 10px); margin: 0 auto; padding: 5px 0 8px; }
       header { gap: 7px; margin-bottom: 5px; min-height: 30px; }
+      .header-actions { gap:5px; }
+      .settings-trigger { min-height:29px; padding:4px 8px; border-radius:7px; font-size:10px; }
       .brand { gap: 8px; }
       .brand-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
       h1 { font-size: 15px; }
@@ -178,7 +205,6 @@
           "mobile-cube"
           "mobile-history"
           "mobile-controls"
-          "mobile-settings"
           "mobile-algorithm"
           "mobile-manager";
         gap: 4px;
@@ -191,10 +217,9 @@
       .layout > .panel:first-child > .algorithm-section { grid-area: mobile-algorithm; display: none; }
       .layout > .panel:nth-child(2) > .selection-section { grid-area: mobile-selector; }
       .layout > .panel:nth-child(2) > .controls { grid-area: mobile-controls; }
-      .layout > .panel:nth-child(2) > #settingsPanel { grid-area: mobile-settings; }
       .layout > .panel:nth-child(2) > #managePanel { grid-area: mobile-manager; }
 
-      .panel-head, .cube-area, .history-section, .selection-section, .controls, .layout > .panel:nth-child(2) > #settingsPanel, .layout > .panel:nth-child(2) > #managePanel {
+      .panel-head, .cube-area, .history-section, .selection-section, .controls, .layout > .panel:nth-child(2) > #managePanel {
         background: linear-gradient(180deg, rgba(26,39,59,.98), rgba(19,29,45,.98));
         border-left: 1px solid var(--line);
         border-right: 1px solid var(--line);
@@ -202,7 +227,11 @@
       .panel-head { padding: 5px 9px; min-height: 29px; border-top: 1px solid var(--line); border-radius: 11px 11px 0 0; }
       .panel-head h2 { font-size: 11px; }
       .eyebrow { font-size: 9px; letter-spacing: .08em; }
-      .status { font-size: 10px; }
+      .panel-head-actions { gap:4px; }
+      .panel-head-actions .btn { min-height:27px; padding:4px 6px; border-radius:7px; font-size:9px; }
+      .panel-head > .eyebrow { flex:0 0 auto; }
+      .status { font-size: 9px; gap:4px; }
+      .status .dot { width:6px; height:6px; }
 
       .selection-section {
         padding: 5px 7px !important;
@@ -276,20 +305,22 @@
       .extra-grid .face-card { padding: 4px; }
 
       .algorithm-section { display: none; }
-      .layout > .panel:nth-child(2) > #settingsPanel,
       .layout > .panel:nth-child(2) > #managePanel { margin-top: 2px; border: 1px solid var(--line); border-radius: 9px; }
-      .layout > .panel:nth-child(2) > #settingsPanel > summary,
       .layout > .panel:nth-child(2) > #managePanel > summary { padding: 8px 10px; font-size: 10px; }
-      .settings-body { padding:0 9px 9px; }
-      .settings-block { padding:7px 0; }
-      .settings-block h3 { margin-bottom:6px; font-size:10px; }
-      .settings-select-grid { gap:6px; }
-      .settings-field { gap:3px; font-size:9px; }
-      .settings-field select { min-height:30px; padding:4px 6px; border-radius:7px; font-size:10px; }
-      .palette-grid { gap:5px; }
-      .palette-item { padding:4px 5px; font-size:9px; }
-      .palette-item input[type="color"] { width:30px; height:25px; }
-      .settings-note { font-size:9px; margin-top:5px; }
+      .settings-dialog { width:calc(100vw - 16px); max-height:88dvh; border-radius:14px; }
+      .settings-dialog-head { padding:11px 12px; }
+      .settings-dialog-head h2 { font-size:13px; }
+      .settings-dialog-body { padding:0 12px 12px; max-height:calc(88dvh - 52px); }
+      .settings-block { padding:9px 0; }
+      .settings-block h3 { margin-bottom:7px; font-size:11px; }
+      .settings-select-grid { gap:7px; }
+      .settings-field { gap:4px; font-size:10px; }
+      .settings-field select { min-height:34px; padding:5px 7px; border-radius:7px; font-size:11px; }
+      .palette-grid { gap:6px; }
+      .palette-item { padding:5px 6px; font-size:10px; }
+      .palette-item input[type="color"] { width:32px; height:27px; }
+      .settings-note { font-size:9px; margin-top:6px; }
+      .palette-reset-row .btn { font-size:10px; padding:7px 9px; }
 
       footer { display: none; }
     }
@@ -313,17 +344,55 @@
           <p class="subtitle">2×2×2 / 3×3×3 algorithm training</p>
         </div>
       </div>
-      <div class="top-note">ボタン操作で手順を練習 · <span id="offlineStatus">端末内で動作</span></div>
+      <div class="header-actions">
+        <div class="top-note">ボタン操作で手順を練習 · <span id="offlineStatus">端末内で動作</span></div>
+        <button id="openSettingsButton" class="btn ghost small settings-trigger" type="button" aria-haspopup="dialog" aria-controls="cubeSettingsDialog" title="キューブ設定を開く">⚙ <span>設定</span></button>
+      </div>
     </header>
+
+    <dialog id="cubeSettingsDialog" class="settings-dialog" aria-labelledby="settingsDialogTitle">
+      <div class="settings-dialog-head">
+        <h2 id="settingsDialogTitle">キューブ設定</h2>
+        <button id="closeSettingsButton" class="btn ghost settings-dialog-close" type="button" aria-label="設定を閉じる">×</button>
+      </div>
+      <div class="settings-dialog-body">
+        <div class="settings-block">
+          <h3>初期向き</h3>
+          <div class="settings-select-grid">
+            <label class="settings-field" for="upColorSelect">U面にする色
+              <select id="upColorSelect"></select>
+            </label>
+            <label class="settings-field" for="frontColorSelect">F面にする色
+              <select id="frontColorSelect"></select>
+            </label>
+          </div>
+          <p class="settings-note">U面とF面には隣り合う色を指定します。対面の色は選択できません。初期設定はU＝白、F＝緑です。</p>
+        </div>
+        <div class="settings-block">
+          <h3>6色のカスタマイズ</h3>
+          <div class="palette-grid">
+            <label class="palette-item" for="palette-white"><span>白系</span><input id="palette-white" type="color" data-palette-color="white" value="#f7f7f2" aria-label="白系の色"></label>
+            <label class="palette-item" for="palette-yellow"><span>黄系</span><input id="palette-yellow" type="color" data-palette-color="yellow" value="#ffd52a" aria-label="黄系の色"></label>
+            <label class="palette-item" for="palette-red"><span>赤系</span><input id="palette-red" type="color" data-palette-color="red" value="#d92f3a" aria-label="赤系の色"></label>
+            <label class="palette-item" for="palette-orange"><span>橙系</span><input id="palette-orange" type="color" data-palette-color="orange" value="#ff8a22" aria-label="橙系の色"></label>
+            <label class="palette-item" for="palette-green"><span>緑系</span><input id="palette-green" type="color" data-palette-color="green" value="#19a65b" aria-label="緑系の色"></label>
+            <label class="palette-item" for="palette-blue"><span>青系</span><input id="palette-blue" type="color" data-palette-color="blue" value="#2874d8" aria-label="青系の色"></label>
+          </div>
+          <div class="palette-reset-row"><button id="resetPaletteButton" class="btn ghost small" type="button">6色をデフォルト色に戻す</button></div>
+          <p class="settings-note">6色はそれぞれ自由に変更できます。色の名前は識別用で、対面関係（白↔黄、赤↔橙、緑↔青）は維持されます。</p>
+        </div>
+        <div id="settingsNotice" class="settings-notice" aria-live="polite"></div>
+      </div>
+    </dialog>
 
     <div class="layout">
       <section class="panel" aria-label="キューブ表示と練習状況">
         <div class="panel-head">
-          <div>
-            <div class="eyebrow" id="puzzleEyebrow">3D puzzle · 3×3×3</div>
-            <h2>キューブ</h2>
+          <div class="eyebrow" id="puzzleEyebrow">3D CUBE · 3×3×3</div>
+          <div class="panel-head-actions">
+            <button id="solvedStateButton" class="btn ghost small" type="button" title="キューブを完成状態にします">完成状態に戻す</button>
+            <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
           </div>
-          <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
         </div>
         <div class="cube-area">
           <div id="viewer" aria-label="3Dルービックキューブ"><canvas id="cubeCanvas" aria-label="3Dルービックキューブの表示">Canvasに対応したブラウザで表示してください。</canvas></div>
@@ -425,36 +494,6 @@
             </div>
           </details>
         </div>
-        <details id="settingsPanel" class="settings-panel">
-          <summary>キューブ設定（初期向き・6色）</summary>
-          <div class="settings-body">
-            <div class="settings-block">
-              <h3>初期向き</h3>
-              <div class="settings-select-grid">
-                <label class="settings-field" for="upColorSelect">U面にする色
-                  <select id="upColorSelect"></select>
-                </label>
-                <label class="settings-field" for="frontColorSelect">F面にする色
-                  <select id="frontColorSelect"></select>
-                </label>
-              </div>
-              <p class="settings-note">U面とF面には隣り合う色を指定します。対面の色は選択できません。初期設定はU＝白、F＝緑です。</p>
-            </div>
-            <div class="settings-block">
-              <h3>6色のカスタマイズ</h3>
-              <div class="palette-grid">
-                <label class="palette-item" for="palette-white"><span>白系</span><input id="palette-white" type="color" data-palette-color="white" value="#f7f7f2" aria-label="白系の色"></label>
-                <label class="palette-item" for="palette-yellow"><span>黄系</span><input id="palette-yellow" type="color" data-palette-color="yellow" value="#ffd52a" aria-label="黄系の色"></label>
-                <label class="palette-item" for="palette-red"><span>赤系</span><input id="palette-red" type="color" data-palette-color="red" value="#d92f3a" aria-label="赤系の色"></label>
-                <label class="palette-item" for="palette-orange"><span>橙系</span><input id="palette-orange" type="color" data-palette-color="orange" value="#ff8a22" aria-label="橙系の色"></label>
-                <label class="palette-item" for="palette-green"><span>緑系</span><input id="palette-green" type="color" data-palette-color="green" value="#19a65b" aria-label="緑系の色"></label>
-                <label class="palette-item" for="palette-blue"><span>青系</span><input id="palette-blue" type="color" data-palette-color="blue" value="#2874d8" aria-label="青系の色"></label>
-              </div>
-              <p class="settings-note">6色はそれぞれ自由に変更できます。色の名前は識別用で、対面関係（白↔黄、赤↔橙、緑↔青）は維持されます。</p>
-            </div>
-            <div id="settingsNotice" class="settings-notice" aria-live="polite"></div>
-          </div>
-        </details>
         <details id="managePanel">
           <summary>手順を追加・データを管理</summary>
           <div class="manage-body">

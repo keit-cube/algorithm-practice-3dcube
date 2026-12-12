@@ -65,6 +65,9 @@
   let currentMode = "3x3x3";
   let inverseSetupMoves = [];
   let userMoves = [];
+  // When the user explicitly restores a completed cube, start subsequent moves
+  // from the solved state while keeping the selected algorithm available.
+  let solvedBaseActive = false;
   // Positive cameraX tilts the view down onto the U face. The former negative
   // angle showed the underside instead, making the top look black.
   const DEFAULT_CAMERA_X = 28;
@@ -215,6 +218,14 @@
     updateStatus(stateIsSolved(buildCurrentState()));
   }
 
+  function resetPaletteToDefaults() {
+    for (const id of COLOR_IDS) cubeSettings.palette[id] = COLOR_DEFINITIONS[id].defaultHex;
+    renderCubeSettings();
+    applyCubeSettings();
+    const note = $("settingsNotice");
+    if (note) note.textContent = "6色をデフォルト色に戻しました。設定を保存しました。";
+  }
+
   function initializeCubeSettingsControls() {
     renderCubeSettings();
     $("upColorSelect").addEventListener("change", (event) => {
@@ -236,6 +247,7 @@
       });
       input.addEventListener("change", () => saveCubeSettings());
     });
+    $("resetPaletteButton").addEventListener("click", resetPaletteToDefaults);
   }
 
   function normalizePuzzle(value, fallback = "3x3x3") {
@@ -435,7 +447,8 @@
 
   function buildCurrentState() {
     const state = makeSolvedState(currentMode);
-    for (const move of [...inverseSetupMoves, ...userMoves]) applyMove(state, move, currentMode);
+    const baseMoves = solvedBaseActive ? userMoves : [...inverseSetupMoves, ...userMoves];
+    for (const move of baseMoves) applyMove(state, move, currentMode);
     return state;
   }
 
@@ -527,7 +540,7 @@
   function setModeUI() {
     $("mode333").classList.toggle("active", currentMode === "3x3x3");
     $("mode222").classList.toggle("active", currentMode === "2x2x2");
-    $("puzzleEyebrow").textContent = `3D puzzle · ${currentMode === "3x3x3" ? "3×3×3" : "2×2×2"}`;
+    $("puzzleEyebrow").textContent = `3D CUBE · ${currentMode === "3x3x3" ? "3×3×3" : "2×2×2"}`;
     $("newPuzzle").value = currentMode;
     document.querySelectorAll('[data-slice-move="true"]').forEach((button) => {
       button.disabled = currentMode !== "3x3x3";
@@ -714,6 +727,7 @@
     currentAlgorithm = selected || null;
     userMoves = [];
     inverseSetupMoves = [];
+    solvedBaseActive = false;
     if (!selected) {
       $("algorithmName").textContent = "手順がありません";
       $("algorithmText").textContent = "手順をインポートまたは登録してください。";
@@ -823,6 +837,16 @@
 
   function resetPractice() {
     cancelMoveAnimations();
+    solvedBaseActive = false;
+    userMoves = [];
+    renderCube();
+    renderHistory();
+    updateStatus(stateIsSolved(buildCurrentState()));
+  }
+
+  function restoreSolvedState() {
+    cancelMoveAnimations();
+    solvedBaseActive = true;
     userMoves = [];
     renderCube();
     renderHistory();
@@ -1088,6 +1112,17 @@
       statusText.textContent = "読み込みエラー";
     }
   }
+
+  const settingsDialog = $("cubeSettingsDialog");
+  $("openSettingsButton").addEventListener("click", () => {
+    renderCubeSettings();
+    if (!settingsDialog.open) settingsDialog.showModal();
+  });
+  $("closeSettingsButton").addEventListener("click", () => settingsDialog.close());
+  settingsDialog.addEventListener("click", (event) => {
+    if (event.target === settingsDialog) settingsDialog.close();
+  });
+  $("solvedStateButton").addEventListener("click", restoreSolvedState);
 
   $("mode333").addEventListener("click", () => switchMode("3x3x3"));
   $("mode222").addEventListener("click", () => switchMode("2x2x2"));

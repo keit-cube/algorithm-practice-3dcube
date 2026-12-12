@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-color-settings-v8";
+const CACHE_NAME = "cube-practice-offline-settings-modal-v9";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;
