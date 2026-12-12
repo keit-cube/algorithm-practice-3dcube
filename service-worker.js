@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-mes-xyz-view-v4";
+const CACHE_NAME = "cube-practice-offline-mobile-layout-v5";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;

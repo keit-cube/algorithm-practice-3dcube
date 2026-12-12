@@ -123,6 +123,148 @@
       .form-grid { grid-template-columns:1fr; }
       .form-grid .wide { grid-column:auto; }
     }
+
+
+    .extra-turns { margin-top: 12px; border: 1px solid #2a3b53; border-radius: 12px; background: rgba(16,26,41,.72); overflow: hidden; }
+    .extra-turns > summary { cursor: pointer; padding: 11px 13px; color: #cfe0f4; font-size: 11px; font-weight: 750; list-style: none; }
+    .extra-turns > summary::-webkit-details-marker { display: none; }
+    .extra-turns > summary::after { content: "＋"; float: right; color: var(--muted); }
+    .extra-turns[open] > summary::after { content: "－"; }
+    .extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 11px 11px; }
+    .extra-grid .control-subhead { grid-column: 1 / -1; }
+
+    /* Smartphone practice layout: cube, history, primary moves and undo stay together. */
+    @media (max-width: 640px) {
+      .wrap { width: calc(100% - 10px); margin: 0 auto; padding: 5px 0 8px; }
+      header { gap: 7px; margin-bottom: 5px; min-height: 30px; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
+      h1 { font-size: 15px; }
+      .subtitle, .top-note { display: none; }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "mobile-status"
+          "mobile-selector"
+          "mobile-cube"
+          "mobile-history"
+          "mobile-controls"
+          "mobile-algorithm"
+          "mobile-manager";
+        gap: 4px;
+        align-items: start;
+      }
+      .layout > .panel { display: contents; }
+      .layout > .panel:first-child > .panel-head { grid-area: mobile-status; }
+      .layout > .panel:first-child > .cube-area { grid-area: mobile-cube; }
+      .layout > .panel:first-child > .history-section { grid-area: mobile-history; }
+      .layout > .panel:first-child > .algorithm-section { grid-area: mobile-algorithm; display: none; }
+      .layout > .panel:nth-child(2) > .selection-section { grid-area: mobile-selector; }
+      .layout > .panel:nth-child(2) > .controls { grid-area: mobile-controls; }
+      .layout > .panel:nth-child(2) > details:not(.extra-turns) { grid-area: mobile-manager; }
+
+      .panel-head, .cube-area, .history-section, .selection-section, .controls, .layout > .panel:nth-child(2) > details:not(.extra-turns) {
+        background: linear-gradient(180deg, rgba(26,39,59,.98), rgba(19,29,45,.98));
+        border-left: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+      }
+      .panel-head { padding: 5px 9px; min-height: 29px; border-top: 1px solid var(--line); border-radius: 11px 11px 0 0; }
+      .panel-head h2 { font-size: 11px; }
+      .eyebrow { font-size: 9px; letter-spacing: .08em; }
+      .status { font-size: 10px; }
+
+      .selection-section {
+        padding: 5px 7px !important;
+        display: grid;
+        grid-template-columns: 104px minmax(0, 1fr);
+        grid-template-areas: "modes search" "modes select";
+        gap: 4px 6px;
+        border-top: 1px solid var(--line) !important;
+        border-radius: 10px;
+      }
+      .selection-section > .section-title { display: none; }
+      .selection-section .mode-row { grid-area: modes; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; align-self: stretch; }
+      .selection-section .mode-btn { padding: 5px 2px; min-height: 100%; border-radius: 7px; font-size: 10px; line-height: 1.1; }
+      .selection-section .search-input { grid-area: search; margin: 0; min-height: 29px; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
+      .selection-section .select-row { grid-area: select; margin-top: 0 !important; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
+      .selection-section .select-row select { min-height: 29px; padding: 4px 7px; border-radius: 7px; font-size: 10px; }
+      .selection-section .select-row #resetButton { padding: 4px 7px; min-height: 29px; border-radius: 7px; font-size: 10px; }
+      .selection-section .hint { display: none; }
+
+      .cube-area { padding: 5px 7px 4px; border-radius: 0 0 10px 10px; }
+      #viewer { height: clamp(145px, 24dvh, 205px); border-radius: 10px; }
+      .cube-help { padding: 3px 2px 0; gap: 5px; flex-wrap: nowrap; font-size: 9px; line-height: 1.2; }
+      .cube-help > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cube-help .btn { flex: 0 0 auto; padding: 4px 7px; font-size: 9px; border-radius: 7px; }
+
+      .history-section { padding: 5px 8px 6px; border-top: 1px solid rgba(255,255,255,.06); border-radius: 9px; }
+      .history-section .status-line { margin-bottom: 3px; }
+      .history-section .section-title { font-size: 10px; }
+      .moves-count { font-size: 10px; }
+      .move-list { min-height: 24px; max-height: 31px; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; gap: 4px; white-space: nowrap; scrollbar-width: thin; }
+      .move-chip { flex: 0 0 auto; padding: 3px 6px; font-size: 10px; }
+      .empty-moves { padding: 4px 2px; font-size: 10px; }
+      .success-banner { margin-top: 4px; padding: 5px 7px; font-size: 10px; }
+
+      .controls {
+        display: grid;
+        grid-template-areas: "title" "mainmoves" "undo" "extras";
+        gap: 4px;
+        padding: 6px 7px 7px;
+        border-top: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .controls-head { grid-area: title; margin: 0 2px 1px; }
+      .controls-head h2 { font-size: 11px; }
+      .legend { font-size: 9px; }
+      .face-grid {
+        grid-area: mainmoves;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(4, auto);
+        grid-template-areas:
+          ". u ."
+          "l f r"
+          ". b ."
+          ". d .";
+        gap: 3px 5px;
+      }
+      #faceGrid > [data-main-face="U"] { grid-area: u; }
+      #faceGrid > [data-main-face="D"] { grid-area: d; }
+      #faceGrid > [data-main-face="R"] { grid-area: r; }
+      #faceGrid > [data-main-face="L"] { grid-area: l; }
+      #faceGrid > [data-main-face="F"] { grid-area: f; }
+      #faceGrid > [data-main-face="B"] { grid-area: b; }
+      .face-card { min-width: 0; padding: 3px 4px 4px; border-radius: 7px; }
+      .face-top { justify-content: center; margin-bottom: 2px; min-height: 10px; }
+      .face-name { font-size: 10px; line-height: 1; }
+      .face-desc { display: none; }
+      .turns { gap: 3px; }
+      .turn-btn { min-width: 0; min-height: 25px; padding: 3px 0; border-radius: 5px; font-size: 10px; line-height: 1; }
+      .bottom-actions { grid-area: undo; margin-top: 0; gap: 5px; }
+      .bottom-actions .btn { min-height: 31px; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
+      #resetButtonBottom { display: none; }
+      .extra-turns { grid-area: extras; border: 1px solid #2a3b53; border-radius: 8px; background: #101a29; }
+      .extra-turns > summary { padding: 6px 8px; font-size: 9px; }
+      .extra-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 0 5px 6px; }
+      .extra-grid .control-subhead { grid-column: 1/-1; padding: 2px 1px 0; font-size: 9px; }
+      .extra-grid .face-card { padding: 4px; }
+
+      .algorithm-section { display: none; }
+      .layout > .panel:nth-child(2) > details:not(.extra-turns) { margin-top: 2px; border: 1px solid var(--line); border-radius: 9px; }
+      .layout > .panel:nth-child(2) > details:not(.extra-turns) > summary { padding: 8px 10px; font-size: 10px; }
+      footer { display: none; }
+    }
+
+    @media (max-width: 370px) {
+      .selection-section { grid-template-columns: 94px minmax(0, 1fr); }
+      #viewer { height: clamp(135px, 21dvh, 175px); }
+      .turn-btn { min-height: 23px; font-size: 9px; }
+      .face-card { padding-left: 2px; padding-right: 2px; }
+      .face-grid { column-gap: 3px; }
+    }
   </style>
 </head>
 <body>
@@ -151,7 +293,7 @@
           <div id="viewer" aria-label="3Dルービックキューブ"><canvas id="cubeCanvas" aria-label="3Dルービックキューブの表示">Canvasに対応したブラウザで表示してください。</canvas></div>
           <div class="cube-help"><span>面の回転は下のボタンで操作 · ドラッグで視点変更</span><button id="viewResetButton" class="btn small ghost" type="button" title="視点だけをドラッグ前の向きに戻します。キューブの回転状態は保持します。">視点リセット</button></div>
         </div>
-        <div class="section">
+        <div class="section history-section">
           <div class="status-line">
             <h3 class="section-title" style="margin:0">操作履歴</h3>
             <span class="moves-count"><span id="moveCount">0</span> moves</span>
@@ -159,14 +301,14 @@
           <div id="moveList" class="move-list"><span class="empty-moves">まだ操作していません</span></div>
           <div id="successBanner" class="success-banner" role="status">🎉 COMPLETE! キューブが完成しました。</div>
         </div>
-        <div class="section">
+        <div class="section algorithm-section">
           <h3 class="section-title">選択中の手順</h3>
           <div class="algorithm"><strong id="algorithmName">読み込み中</strong><br><span id="algorithmText"></span></div>
         </div>
       </section>
 
       <section class="panel" aria-label="練習操作">
-        <div class="section" style="border-top:0">
+        <div class="section selection-section" style="border-top:0">
           <h3 class="section-title">キューブモード</h3>
           <div class="mode-row">
             <button id="mode333" class="mode-btn active" type="button" data-mode="3x3x3">3×3×3</button>
@@ -180,67 +322,72 @@
           </div>
           <p class="hint">登録した解法アルゴリズムの逆手順をキューブに適用して、練習開始状態を作ります。モードごとに手順を管理します。</p>
         </div>
-        <div class="controls">
+        <div class="controls" id="controlsPanel">
           <div class="controls-head">
             <h2>回転ボタン</h2>
             <span class="legend">通常 / 逆回転 / 180°</span>
           </div>
           <div class="face-grid" id="faceGrid">
-            <div class="face-card">
+            <div class="face-card" data-main-face="U">
               <div class="face-top"><span class="face-name">U</span><span class="face-desc">上面</span></div>
               <div class="turns"><button class="turn-btn" data-move="U">U</button><button class="turn-btn" data-move="U'">U′</button><button class="turn-btn" data-move="U2">U2</button></div>
             </div>
-            <div class="face-card">
+            <div class="face-card" data-main-face="D">
               <div class="face-top"><span class="face-name">D</span><span class="face-desc">下面</span></div>
               <div class="turns"><button class="turn-btn" data-move="D">D</button><button class="turn-btn" data-move="D'">D′</button><button class="turn-btn" data-move="D2">D2</button></div>
             </div>
-            <div class="face-card">
+            <div class="face-card" data-main-face="R">
               <div class="face-top"><span class="face-name">R</span><span class="face-desc">右面</span></div>
               <div class="turns"><button class="turn-btn" data-move="R">R</button><button class="turn-btn" data-move="R'">R′</button><button class="turn-btn" data-move="R2">R2</button></div>
             </div>
-            <div class="face-card">
+            <div class="face-card" data-main-face="L">
               <div class="face-top"><span class="face-name">L</span><span class="face-desc">左面</span></div>
               <div class="turns"><button class="turn-btn" data-move="L">L</button><button class="turn-btn" data-move="L'">L′</button><button class="turn-btn" data-move="L2">L2</button></div>
             </div>
-            <div class="face-card">
+            <div class="face-card" data-main-face="F">
               <div class="face-top"><span class="face-name">F</span><span class="face-desc">前面</span></div>
               <div class="turns"><button class="turn-btn" data-move="F">F</button><button class="turn-btn" data-move="F'">F′</button><button class="turn-btn" data-move="F2">F2</button></div>
             </div>
-            <div class="face-card">
+            <div class="face-card" data-main-face="B">
               <div class="face-top"><span class="face-name">B</span><span class="face-desc">後面</span></div>
               <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B′</button><button class="turn-btn" data-move="B2">B2</button></div>
-            </div>
-            <div class="control-subhead">中列回転（3×3×3のみ）</div>
-            <div class="face-card">
-              <div class="face-top"><span class="face-name">M</span><span class="face-desc">左右の中央列・Lと同方向</span></div>
-              <div class="turns"><button class="turn-btn" data-move="M" data-slice-move="true">M</button><button class="turn-btn" data-move="M'" data-slice-move="true">M′</button><button class="turn-btn" data-move="M2" data-slice-move="true">M2</button></div>
-            </div>
-            <div class="face-card">
-              <div class="face-top"><span class="face-name">E</span><span class="face-desc">上下の中央列・Dと同方向</span></div>
-              <div class="turns"><button class="turn-btn" data-move="E" data-slice-move="true">E</button><button class="turn-btn" data-move="E'" data-slice-move="true">E′</button><button class="turn-btn" data-move="E2" data-slice-move="true">E2</button></div>
-            </div>
-            <div class="face-card">
-              <div class="face-top"><span class="face-name">S</span><span class="face-desc">前後の中央列・Fと同方向</span></div>
-              <div class="turns"><button class="turn-btn" data-move="S" data-slice-move="true">S</button><button class="turn-btn" data-move="S'" data-slice-move="true">S′</button><button class="turn-btn" data-move="S2" data-slice-move="true">S2</button></div>
-            </div>
-            <div class="control-subhead">キューブの持ち替え</div>
-            <div class="face-card">
-              <div class="face-top"><span class="face-name">x</span><span class="face-desc">Rと同方向に全体回転</span></div>
-              <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x′</button><button class="turn-btn" data-move="x2">x2</button></div>
-            </div>
-            <div class="face-card">
-              <div class="face-top"><span class="face-name">y</span><span class="face-desc">Uと同方向に全体回転</span></div>
-              <div class="turns"><button class="turn-btn" data-move="y">y</button><button class="turn-btn" data-move="y'">y′</button><button class="turn-btn" data-move="y2">y2</button></div>
-            </div>
-            <div class="face-card">
-              <div class="face-top"><span class="face-name">z</span><span class="face-desc">Fと同方向に全体回転</span></div>
-              <div class="turns"><button class="turn-btn" data-move="z">z</button><button class="turn-btn" data-move="z'">z′</button><button class="turn-btn" data-move="z2">z2</button></div>
             </div>
           </div>
           <div class="bottom-actions">
             <button id="undoButton" class="btn ghost">1手戻す</button>
             <button id="resetButtonBottom" class="btn">最初からやり直す</button>
           </div>
+          <details id="extraTurns" class="extra-turns" open>
+            <summary>中列回転・キューブ持ち替え（M / E / S / x / y / z）</summary>
+            <div class="extra-grid">
+              <div class="control-subhead">中列回転（3×3×3のみ）</div>
+              <div class="face-card">
+                <div class="face-top"><span class="face-name">M</span><span class="face-desc">左右の中央列・Lと同方向</span></div>
+                <div class="turns"><button class="turn-btn" data-move="M" data-slice-move="true">M</button><button class="turn-btn" data-move="M'" data-slice-move="true">M′</button><button class="turn-btn" data-move="M2" data-slice-move="true">M2</button></div>
+              </div>
+              <div class="face-card">
+                <div class="face-top"><span class="face-name">E</span><span class="face-desc">上下の中央列・Dと同方向</span></div>
+                <div class="turns"><button class="turn-btn" data-move="E" data-slice-move="true">E</button><button class="turn-btn" data-move="E'" data-slice-move="true">E′</button><button class="turn-btn" data-move="E2" data-slice-move="true">E2</button></div>
+              </div>
+              <div class="face-card">
+                <div class="face-top"><span class="face-name">S</span><span class="face-desc">前後の中央列・Fと同方向</span></div>
+                <div class="turns"><button class="turn-btn" data-move="S" data-slice-move="true">S</button><button class="turn-btn" data-move="S'" data-slice-move="true">S′</button><button class="turn-btn" data-move="S2" data-slice-move="true">S2</button></div>
+              </div>
+              <div class="control-subhead">キューブの持ち替え</div>
+              <div class="face-card">
+                <div class="face-top"><span class="face-name">x</span><span class="face-desc">Rと同方向に全体回転</span></div>
+                <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x′</button><button class="turn-btn" data-move="x2">x2</button></div>
+              </div>
+              <div class="face-card">
+                <div class="face-top"><span class="face-name">y</span><span class="face-desc">Uと同方向に全体回転</span></div>
+                <div class="turns"><button class="turn-btn" data-move="y">y</button><button class="turn-btn" data-move="y'">y′</button><button class="turn-btn" data-move="y2">y2</button></div>
+              </div>
+              <div class="face-card">
+                <div class="face-top"><span class="face-name">z</span><span class="face-desc">Fと同方向に全体回転</span></div>
+                <div class="turns"><button class="turn-btn" data-move="z">z</button><button class="turn-btn" data-move="z'">z′</button><button class="turn-btn" data-move="z2">z2</button></div>
+              </div>
+            </div>
+          </details>
         </div>
         <details>
           <summary>手順を追加・データを管理</summary>

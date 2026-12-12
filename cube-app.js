@@ -896,6 +896,8 @@
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
       initializeCameraControls();
+      const extraTurns = $("extraTurns");
+      if (extraTurns) extraTurns.open = !window.matchMedia("(max-width: 640px)").matches;
       currentMode = "3x3x3";
       setModeUI();
       const selectedId = renderAlgorithmOptions();
@@ -923,7 +925,7 @@
   $("resetButtonBottom").addEventListener("click", resetPractice);
   $("undoButton").addEventListener("click", undoMove);
   $("viewResetButton").addEventListener("click", resetCameraView);
-  $("faceGrid").addEventListener("click", (event) => {
+  $("controlsPanel").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-move]");
     if (button) doMove(button.dataset.move);
   });
