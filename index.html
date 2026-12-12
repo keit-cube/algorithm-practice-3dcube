@@ -47,7 +47,10 @@
     /* The cube is rendered as projected outer-face polygons on Canvas.
        No hidden/internal cubie faces are drawn, so internal colors cannot leak through. */
     #cubeCanvas { display:block; width:100%; height:100%; touch-action:none; }
-    .cube-help { display:flex; justify-content:space-between; gap:12px; padding:12px 5px 0; color:var(--muted); font-size:11px; }
+    .cube-help { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px; padding:12px 5px 0; color:var(--muted); font-size:11px; }
+    .control-subhead { grid-column:1/-1; color:#a9bdd5; font-size:11px; font-weight:800; letter-spacing:.04em; padding:6px 2px 0; }
+    .turn-btn:disabled { opacity:.32; cursor:not-allowed; filter:grayscale(1); }
+    .turn-btn:disabled:hover { background:#20324a; border-color:#405875; }
     .section { padding:17px 20px; border-top:1px solid rgba(255,255,255,.06); }
     .section-title { margin:0 0 12px; font-size:12px; color:#dce7f5; letter-spacing:.04em; }
     .mode-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -146,7 +149,7 @@
         </div>
         <div class="cube-area">
           <div id="viewer" aria-label="3Dルービックキューブ"><canvas id="cubeCanvas" aria-label="3Dルービックキューブの表示">Canvasに対応したブラウザで表示してください。</canvas></div>
-          <div class="cube-help"><span>面の回転は下のボタンで操作します</span><span>ドラッグで視点を回転できます</span></div>
+          <div class="cube-help"><span>面の回転は下のボタンで操作 · ドラッグで視点変更</span><button id="viewResetButton" class="btn small ghost" type="button" title="視点だけをドラッグ前の向きに戻します。キューブの回転状態は保持します。">視点リセット</button></div>
         </div>
         <div class="section">
           <div class="status-line">
@@ -207,6 +210,32 @@
               <div class="face-top"><span class="face-name">B</span><span class="face-desc">後面</span></div>
               <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B′</button><button class="turn-btn" data-move="B2">B2</button></div>
             </div>
+            <div class="control-subhead">中列回転（3×3×3のみ）</div>
+            <div class="face-card">
+              <div class="face-top"><span class="face-name">M</span><span class="face-desc">左右の中央列・Lと同方向</span></div>
+              <div class="turns"><button class="turn-btn" data-move="M" data-slice-move="true">M</button><button class="turn-btn" data-move="M'" data-slice-move="true">M′</button><button class="turn-btn" data-move="M2" data-slice-move="true">M2</button></div>
+            </div>
+            <div class="face-card">
+              <div class="face-top"><span class="face-name">E</span><span class="face-desc">上下の中央列・Dと同方向</span></div>
+              <div class="turns"><button class="turn-btn" data-move="E" data-slice-move="true">E</button><button class="turn-btn" data-move="E'" data-slice-move="true">E′</button><button class="turn-btn" data-move="E2" data-slice-move="true">E2</button></div>
+            </div>
+            <div class="face-card">
+              <div class="face-top"><span class="face-name">S</span><span class="face-desc">前後の中央列・Fと同方向</span></div>
+              <div class="turns"><button class="turn-btn" data-move="S" data-slice-move="true">S</button><button class="turn-btn" data-move="S'" data-slice-move="true">S′</button><button class="turn-btn" data-move="S2" data-slice-move="true">S2</button></div>
+            </div>
+            <div class="control-subhead">キューブの持ち替え</div>
+            <div class="face-card">
+              <div class="face-top"><span class="face-name">x</span><span class="face-desc">Rと同方向に全体回転</span></div>
+              <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x′</button><button class="turn-btn" data-move="x2">x2</button></div>
+            </div>
+            <div class="face-card">
+              <div class="face-top"><span class="face-name">y</span><span class="face-desc">Uと同方向に全体回転</span></div>
+              <div class="turns"><button class="turn-btn" data-move="y">y</button><button class="turn-btn" data-move="y'">y′</button><button class="turn-btn" data-move="y2">y2</button></div>
+            </div>
+            <div class="face-card">
+              <div class="face-top"><span class="face-name">z</span><span class="face-desc">Fと同方向に全体回転</span></div>
+              <div class="turns"><button class="turn-btn" data-move="z">z</button><button class="turn-btn" data-move="z'">z′</button><button class="turn-btn" data-move="z2">z2</button></div>
+            </div>
           </div>
           <div class="bottom-actions">
             <button id="undoButton" class="btn ghost">1手戻す</button>
@@ -244,7 +273,7 @@
               <button id="csvTemplateButton" class="btn small ghost" type="button">CSV見本</button>
               <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" hidden>
             </div>
-            <p class="hint">100件以上の一括読み込みに対応しています。JSONまたはCSVを読み込めます。U/D/R/L/F/B、幅広回転、x/y/z、3×3のM/E/S、括弧・交換子・共役子に対応します。CSVの列は <code>name,category,algorithm,puzzle</code>（手順名、分類、アルゴリズム、対象モード）です。puzzleは <code>3x3x3</code> または <code>2x2x2</code>。登録データはこのブラウザに保存されます。</p>
+            <p class="hint">100件以上の一括読み込みに対応しています。JSONまたはCSVを読み込めます。U/D/R/L/F/B、3×3のM/E/S、キューブ持ち替えx/y/z、幅広回転、括弧・交換子・共役子に対応します。CSVの列は <code>name,category,algorithm,puzzle</code>（手順名、分類、アルゴリズム、対象モード）です。puzzleは <code>3x3x3</code> または <code>2x2x2</code>。登録データはこのブラウザに保存されます。</p>
             <div id="manageNotice" class="notice" aria-live="polite"></div>
           </div>
         </details>

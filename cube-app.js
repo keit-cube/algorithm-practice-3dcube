@@ -48,8 +48,10 @@
   let userMoves = [];
   // Positive cameraX tilts the view down onto the U face. The former negative
   // angle showed the underside instead, making the top look black.
-  let cameraX = 28;
-  let cameraY = -35;
+  const DEFAULT_CAMERA_X = 28;
+  const DEFAULT_CAMERA_Y = -35;
+  let cameraX = DEFAULT_CAMERA_X;
+  let cameraY = DEFAULT_CAMERA_Y;
   let resizeObserver = null;
   let pointerDrag = null;
   let activeAnimation = null;
@@ -121,7 +123,7 @@
         }
 
         const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|')?/);
-        if (!match) throw new Error(`「${ch}」は対応していない記号です。基本面記号 U/D/R/L/F/B、回転 x/y/z、幅広回転 r/u/f 等を確認してください。`);
+        if (!match) throw new Error(`「${ch}」は対応していない記号です。U/D/R/L/F/B、M/E/S、x/y/z、幅広回転 r/u/f 等を確認してください。`);
         const token = match[0].replace(/2'$/, "2");
         result.push(token);
         index += match[0].length;
@@ -170,16 +172,19 @@
       spec = { ...baseSpec, layers: size === "2x2x2" ? allLayers : [sign, 0] };
     } else if (base === "M") {
       if (size !== "3x3x3") throw new Error("M回転は3×3×3のみ対応しています。");
+      // MES convention: M turns in the same direction as L.
       spec = { axis: "x", layers: [0], quarter: 1 };
     } else if (base === "E") {
       if (size !== "3x3x3") throw new Error("E回転は3×3×3のみ対応しています。");
-      spec = { axis: "y", layers: [0], quarter: -1 };
+      // E turns in the same direction as D.
+      spec = { axis: "y", layers: [0], quarter: 1 };
     } else if (base === "S") {
       if (size !== "3x3x3") throw new Error("S回転は3×3×3のみ対応しています。");
+      // S turns in the same direction as F.
       spec = { axis: "z", layers: [0], quarter: -1 };
-    } else if (base === "x") spec = { axis: "x", layers: allLayers, quarter: -1 };
-    else if (base === "y") spec = { axis: "y", layers: allLayers, quarter: 1 };
-    else if (base === "z") spec = { axis: "z", layers: allLayers, quarter: -1 };
+    } else if (base === "x") spec = { axis: "x", layers: allLayers, quarter: -1 }; // like R
+    else if (base === "y") spec = { axis: "y", layers: allLayers, quarter: -1 }; // like U
+    else if (base === "z") spec = { axis: "z", layers: allLayers, quarter: -1 }; // like F
     else throw new Error(`回転 ${base} は対応していません。`);
     return spec;
   }
@@ -350,6 +355,10 @@
     $("mode222").classList.toggle("active", currentMode === "2x2x2");
     $("puzzleEyebrow").textContent = `3D puzzle · ${currentMode === "3x3x3" ? "3×3×3" : "2×2×2"}`;
     $("newPuzzle").value = currentMode;
+    document.querySelectorAll('[data-slice-move="true"]').forEach((button) => {
+      button.disabled = currentMode !== "3x3x3";
+      button.title = button.disabled ? "M/E/S回転は3×3×3のみ対応しています" : "";
+    });
   }
 
   function updateStatus(isSolved) {
@@ -818,6 +827,16 @@
     renderCube();
   }
 
+  function resetCameraView() {
+    pointerDrag = null;
+    viewer.classList.remove("dragging");
+    // Reset only the viewing angle. All face, slice and x/y/z cube moves
+    // remain in the puzzle state, so the current cube orientation is preserved.
+    cameraX = DEFAULT_CAMERA_X;
+    cameraY = DEFAULT_CAMERA_Y;
+    setCamera();
+  }
+
   function initializeCameraControls() {
     viewer.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
@@ -830,7 +849,9 @@
       const dx = event.clientX - pointerDrag.x;
       const dy = event.clientY - pointerDrag.y;
       cameraY = pointerDrag.cameraY + dx * 0.65;
-      cameraX = Math.max(-75, Math.min(75, pointerDrag.cameraX - dy * 0.55));
+      // Vertical drag direction is inverted from the previous version.
+      // There is no pitch clamp: the view can rotate through full 360° cycles.
+      cameraX = pointerDrag.cameraX + dy * 0.55;
       setCamera();
     });
     const stop = () => { pointerDrag = null; viewer.classList.remove("dragging"); };
@@ -901,6 +922,7 @@
   $("resetButton").addEventListener("click", resetPractice);
   $("resetButtonBottom").addEventListener("click", resetPractice);
   $("undoButton").addEventListener("click", undoMove);
+  $("viewResetButton").addEventListener("click", resetCameraView);
   $("faceGrid").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-move]");
     if (button) doMove(button.dataset.move);
