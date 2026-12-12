@@ -84,7 +84,18 @@
     .controls-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; }
     .controls-head h2 { margin:0; font-size:14px; }
     .legend { font-size:11px; color:var(--muted); }
-    .face-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .face-grid {
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      grid-template-areas:"f u" "l r" "b d";
+      gap:10px;
+    }
+    #faceGrid > [data-main-face="U"] { grid-area:u; }
+    #faceGrid > [data-main-face="D"] { grid-area:d; }
+    #faceGrid > [data-main-face="R"] { grid-area:r; }
+    #faceGrid > [data-main-face="L"] { grid-area:l; }
+    #faceGrid > [data-main-face="F"] { grid-area:f; }
+    #faceGrid > [data-main-face="B"] { grid-area:b; }
     .face-card { background:#101a29; border:1px solid #2a3b53; border-radius:12px; padding:11px; }
     .face-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
     .face-name { font-size:13px; font-weight:800; }
@@ -222,21 +233,14 @@
       .face-grid {
         grid-area: mainmoves;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        grid-template-rows: repeat(4, auto);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(3, auto);
         grid-template-areas:
-          ". u ."
-          "l f r"
-          ". b ."
-          ". d .";
+          "f u"
+          "l r"
+          "b d";
         gap: 3px 5px;
       }
-      #faceGrid > [data-main-face="U"] { grid-area: u; }
-      #faceGrid > [data-main-face="D"] { grid-area: d; }
-      #faceGrid > [data-main-face="R"] { grid-area: r; }
-      #faceGrid > [data-main-face="L"] { grid-area: l; }
-      #faceGrid > [data-main-face="F"] { grid-area: f; }
-      #faceGrid > [data-main-face="B"] { grid-area: b; }
       .face-card { min-width: 0; padding: 3px 4px 4px; border-radius: 7px; }
       .face-top { justify-content: center; margin-bottom: 2px; min-height: 10px; }
       .face-name { font-size: 10px; line-height: 1; }
