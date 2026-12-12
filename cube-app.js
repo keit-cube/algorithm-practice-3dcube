@@ -1,13 +1,26 @@
-import { TwistyPlayer } from "https://cdn.cubing.net/v0/js/cubing/twisty";
-import { Alg } from "https://cdn.cubing.net/v0/js/cubing/alg";
-import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzles";
-
-/* Cube Practice - official cubing.js based practice app */
+/* Cube Practice - offline 3D cube engine (no external libraries) */
 (() => {
   "use strict";
 
   const STORAGE_KEY = "cube-practice-algorithms-v2";
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
+  const FACE_COLORS = {
+    "+x": "#d92f3a", // R: red
+    "-x": "#ff8a22", // L: orange
+    "+y": "#f7f7f2", // U: white
+    "-y": "#ffd52a", // D: yellow
+    "+z": "#19a65b", // F: green
+    "-z": "#2874d8"  // B: blue
+  };
+  const DIRECTIONS = {
+    "+x": [1, 0, 0], "-x": [-1, 0, 0],
+    "+y": [0, 1, 0], "-y": [0, -1, 0],
+    "+z": [0, 0, 1], "-z": [0, 0, -1]
+  };
+  const FACE_ORDER = ["+z", "-z", "+x", "-x", "+y", "-y"];
+  const FACE_CLASSES = {
+    "+z": "front", "-z": "back", "+x": "right", "-x": "left", "+y": "up", "-y": "down"
+  };
   const DEFAULT_ALGORITHMS = [
     { id: "sample-333-basic", puzzle: "3x3x3", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
     { id: "sample-333-sune", puzzle: "3x3x3", name: "Sune", category: "OLL", algorithm: "R U R' U R U2 R'" },
@@ -20,6 +33,8 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
   const $ = (id) => document.getElementById(id);
   const select = $("algorithmSelect");
   const viewer = $("viewer");
+  const cubeCanvas = $("cubeCanvas");
+  const cubeContext = cubeCanvas?.getContext("2d");
   const moveList = $("moveList");
   const status = $("status");
   const statusText = $("statusText");
@@ -29,10 +44,14 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
   let algorithms = [];
   let currentAlgorithm = null;
   let currentMode = "3x3x3";
-  let inverseSetupAlg = "";
-  let currentKPuzzle = null;
+  let inverseSetupMoves = [];
   let userMoves = [];
-  let twistyPlayer = null;
+  // Positive cameraX tilts the view down onto the U face. The former negative
+  // angle showed the underside instead, making the top look black.
+  let cameraX = 28;
+  let cameraY = -35;
+  let resizeObserver = null;
+  let pointerDrag = null;
 
   function newId() {
     return globalThis.crypto?.randomUUID?.() || `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -45,37 +64,191 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     throw new Error(`対象モード「${value}」は認識できません。3x3x3 または 2x2x2 を指定してください。`);
   }
 
+  function skipWhitespace(input, index) {
+    while (index < input.length && /\s/.test(input[index])) index++;
+    return index;
+  }
+
   function parseAlgorithm(source) {
     const input = String(source ?? "")
       .replace(/[’′＇]/g, "'")
       .replace(/Ｕ/g, "U").replace(/Ｄ/g, "D").replace(/Ｒ/g, "R")
       .replace(/Ｌ/g, "L").replace(/Ｆ/g, "F").replace(/Ｂ/g, "B")
       .replace(/\/\/[^\n]*/g, "")
-      .replace(/^\s*#.*$/gm, "")
-      .trim();
-    if (!input) throw new Error("アルゴリズムが空です。");
-    return Alg.fromString(input);
-  }
+      .replace(/^\s*#.*$/gm, "");
+    let index = 0;
 
-  const kpuzzlePromises = new Map();
-  async function getKPuzzle(mode) {
-    if (!kpuzzlePromises.has(mode)) {
-      const loader = mode === "2x2x2" ? cube2x2x2 : cube3x3x3;
-      kpuzzlePromises.set(mode, loader.kpuzzle());
+    function parseSequence(stops = []) {
+      const result = [];
+      while (true) {
+        index = skipWhitespace(input, index);
+        if (index >= input.length || stops.includes(input[index])) break;
+        const ch = input[index];
+
+        if (ch === "(") {
+          index++;
+          const group = parseSequence([")"]);
+          if (input[index] !== ")") throw new Error("括弧 ) が不足しています。");
+          index++;
+          index = skipWhitespace(input, index);
+          const repeatMatch = input.slice(index).match(/^([2-9])/);
+          const repeat = repeatMatch ? Number(repeatMatch[1]) : 1;
+          if (repeatMatch) index++;
+          if (!group.length) throw new Error("空の括弧は使用できません。");
+          if (result.length + group.length * repeat > 5000) throw new Error("手順が長すぎます。");
+          for (let n = 0; n < repeat; n++) result.push(...group);
+          continue;
+        }
+
+        if (ch === "[") {
+          index++;
+          const left = parseSequence([",", ":", "]"]);
+          const separator = input[index];
+          if (separator !== "," && separator !== ":") throw new Error("[A, B] または [A: B] の形式が正しくありません。");
+          index++;
+          const right = parseSequence(["]"]);
+          if (input[index] !== "]") throw new Error("括弧 ] が不足しています。");
+          index++;
+          if (!left.length || !right.length) throw new Error("交換子・共役子の中身が空です。");
+          result.push(...left, ...right, ...invertMoves(left));
+          if (separator === ",") result.push(...invertMoves(right));
+          continue;
+        }
+
+        const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|')?/);
+        if (!match) throw new Error(`「${ch}」は対応していない記号です。基本面記号 U/D/R/L/F/B、回転 x/y/z、幅広回転 r/u/f 等を確認してください。`);
+        const token = match[0].replace(/2'$/, "2");
+        result.push(token);
+        index += match[0].length;
+      }
+      return result;
     }
-    return kpuzzlePromises.get(mode);
+
+    const moves = parseSequence();
+    index = skipWhitespace(input, index);
+    if (index < input.length) throw new Error(`「${input[index]}」の位置を解釈できません。`);
+    if (!moves.length) throw new Error("アルゴリズムが空です。");
+    return moves;
   }
 
-  function validateAlgorithm(algorithm, kpuzzle) {
-    // Converts through cubing.js so notation support and legality match the renderer.
-    kpuzzle.algToTransformation(algorithm);
+  function invertMove(move) {
+    if (move.endsWith("2")) return move;
+    return move.endsWith("'") ? move.slice(0, -1) : `${move}'`;
   }
 
-  function currentStateIsSolved() {
-    if (!currentKPuzzle) return false;
-    return currentKPuzzle
-      .algToTransformation(currentAlgForPlayer())
-      .isIdentityTransformation();
+  function invertMoves(moves) {
+    return [...moves].reverse().map(invertMove);
+  }
+
+  function getMoveSpec(base, size) {
+    const isWide = base.endsWith("w") || /^[urfdlb]$/.test(base);
+    const face = base.endsWith("w") ? base[0].toUpperCase() : (isWide ? base.toUpperCase() : base);
+    const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
+    const allLayers = [...coords];
+    const faceSpecs = {
+      U: { axis: "y", layers: [1], quarter: 1 },
+      D: { axis: "y", layers: [-1], quarter: -1 },
+      R: { axis: "x", layers: [1], quarter: -1 },
+      L: { axis: "x", layers: [-1], quarter: 1 },
+      F: { axis: "z", layers: [1], quarter: -1 },
+      B: { axis: "z", layers: [-1], quarter: 1 }
+    };
+    let spec;
+    if (faceSpecs[base]) {
+      spec = { ...faceSpecs[base], layers: [...faceSpecs[base].layers] };
+    } else if (isWide && faceSpecs[face]) {
+      const baseSpec = faceSpecs[face];
+      const sign = baseSpec.layers[0];
+      spec = { ...baseSpec, layers: size === "2x2x2" ? allLayers : [sign, 0] };
+    } else if (base === "M") {
+      if (size !== "3x3x3") throw new Error("M回転は3×3×3のみ対応しています。");
+      spec = { axis: "x", layers: [0], quarter: 1 };
+    } else if (base === "E") {
+      if (size !== "3x3x3") throw new Error("E回転は3×3×3のみ対応しています。");
+      spec = { axis: "y", layers: [0], quarter: -1 };
+    } else if (base === "S") {
+      if (size !== "3x3x3") throw new Error("S回転は3×3×3のみ対応しています。");
+      spec = { axis: "z", layers: [0], quarter: -1 };
+    } else if (base === "x") spec = { axis: "x", layers: allLayers, quarter: -1 };
+    else if (base === "y") spec = { axis: "y", layers: allLayers, quarter: 1 };
+    else if (base === "z") spec = { axis: "z", layers: allLayers, quarter: -1 };
+    else throw new Error(`回転 ${base} は対応していません。`);
+    return spec;
+  }
+
+  function rotateVector(vector, axis, direction) {
+    const [x, y, z] = vector;
+    if (axis === "x") return direction > 0 ? [x, -z, y] : [x, z, -y];
+    if (axis === "y") return direction > 0 ? [z, y, -x] : [-z, y, x];
+    return direction > 0 ? [-y, x, z] : [y, -x, z];
+  }
+
+  function vectorKey(vector) {
+    const [x, y, z] = vector;
+    if (x === 1) return "+x";
+    if (x === -1) return "-x";
+    if (y === 1) return "+y";
+    if (y === -1) return "-y";
+    if (z === 1) return "+z";
+    return "-z";
+  }
+
+  function applyMove(state, move, size) {
+    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
+    const base = move.replace(/(2|')$/, "");
+    const spec = getMoveSpec(base, size);
+    const steps = suffix === "2" ? 2 : 1;
+    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
+    for (const cubie of state) {
+      if (!spec.layers.includes(cubie[spec.axis])) continue;
+      for (let step = 0; step < steps; step++) {
+        const rotated = rotateVector([cubie.x, cubie.y, cubie.z], spec.axis, direction);
+        [cubie.x, cubie.y, cubie.z] = rotated;
+        const nextStickers = {};
+        for (const [normal, color] of Object.entries(cubie.stickers)) {
+          nextStickers[vectorKey(rotateVector(DIRECTIONS[normal], spec.axis, direction))] = color;
+        }
+        cubie.stickers = nextStickers;
+      }
+    }
+  }
+
+  function makeSolvedState(size) {
+    const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
+    const state = [];
+    for (const x of coords) for (const y of coords) for (const z of coords) {
+      const stickers = {};
+      if (x === 1) stickers["+x"] = FACE_COLORS["+x"];
+      if (x === -1) stickers["-x"] = FACE_COLORS["-x"];
+      if (y === 1) stickers["+y"] = FACE_COLORS["+y"];
+      if (y === -1) stickers["-y"] = FACE_COLORS["-y"];
+      if (z === 1) stickers["+z"] = FACE_COLORS["+z"];
+      if (z === -1) stickers["-z"] = FACE_COLORS["-z"];
+      state.push({ id: `${x},${y},${z}`, home: [x, y, z], x, y, z, stickers });
+    }
+    return state;
+  }
+
+  function buildCurrentState() {
+    const state = makeSolvedState(currentMode);
+    for (const move of [...inverseSetupMoves, ...userMoves]) applyMove(state, move, currentMode);
+    return state;
+  }
+
+  function stateIsSolved(state) {
+    const size = currentMode === "2x2x2" ? 2 : 3;
+    const faces = [
+      ["x", 1, "+x"], ["x", -1, "-x"],
+      ["y", 1, "+y"], ["y", -1, "-y"],
+      ["z", 1, "+z"], ["z", -1, "-z"]
+    ];
+    for (const [axis, side, normal] of faces) {
+      const faceColors = state
+        .filter((cubie) => cubie[axis] === side)
+        .map((cubie) => cubie.stickers[normal]);
+      if (faceColors.length !== size * size || faceColors.some((color) => !color || color !== faceColors[0])) return false;
+    }
+    return true;
   }
 
   function newIdForSaved() {
@@ -178,93 +351,193 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     }
   }
 
-  function currentAlgForPlayer() {
-    return [inverseSetupAlg, ...userMoves].filter(Boolean).join(" ");
+  const FACE_GEOMETRY = {
+    "+x": { normal: [1, 0, 0], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [h,a,b] },
+    "-x": { normal: [-1, 0, 0], corners: [[-1,-1],[-1,1],[1,1],[1,-1]], point: (a,b,h) => [-h,a,b] },
+    "+y": { normal: [0, 1, 0], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [b,h,a] },
+    "-y": { normal: [0, -1, 0], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [a,-h,b] },
+    "+z": { normal: [0, 0, 1], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [a,b,h] },
+    "-z": { normal: [0, 0, -1], corners: [[-1,-1],[-1,1],[1,1],[1,-1]], point: (a,b,h) => [a,b,-h] }
+  };
+
+  function rotateForCamera(vector) {
+    const [x, y, z] = vector;
+    const ry = cameraY * Math.PI / 180;
+    const rx = cameraX * Math.PI / 180;
+    const cosY = Math.cos(ry), sinY = Math.sin(ry);
+    const x1 = cosY * x + sinY * z;
+    const z1 = -sinY * x + cosY * z;
+    const cosX = Math.cos(rx), sinX = Math.sin(rx);
+    const y2 = cosX * y - sinX * z1;
+    const z2 = sinX * y + cosX * z1;
+    return [x1, y2, z2];
   }
 
-  function createTwistyPlayer() {
-    const player = new TwistyPlayer({
-      puzzle: currentMode,
-      alg: currentAlgForPlayer(),
-      background: "none",
-      controlPanel: "none",
-      hintFacelets: "none"
-    });
-    player.style.width = "100%";
-    player.style.height = "100%";
-    player.style.display = "block";
-    viewer.replaceChildren(player);
-    twistyPlayer = player;
-    // Show the final state of the algorithm, not its initial timeline frame.
-    player.timestamp = "end";
+  function polygonPath(context, points) {
+    context.beginPath();
+    context.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i < points.length; i++) context.lineTo(points[i][0], points[i][1]);
+    context.closePath();
   }
 
-  function updateTwistyPlayer() {
-    if (!twistyPlayer || !twistyPlayer.isConnected) {
-      createTwistyPlayer();
-      return;
+  function shadeSticker(hex, factor) {
+    const value = hex.replace("#", "");
+    const r = parseInt(value.slice(0, 2), 16);
+    const g = parseInt(value.slice(2, 4), 16);
+    const b = parseInt(value.slice(4, 6), 16);
+    const adjust = (component) => Math.max(0, Math.min(255, Math.round(component * factor)));
+    return `rgb(${adjust(r)}, ${adjust(g)}, ${adjust(b)})`;
+  }
+
+  function renderCube() {
+    if (!cubeCanvas || !cubeContext) return;
+    const state = buildCurrentState();
+    const cssWidth = Math.max(1, cubeCanvas.clientWidth || viewer.clientWidth || 360);
+    const cssHeight = Math.max(1, cubeCanvas.clientHeight || viewer.clientHeight || 390);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pixelWidth = Math.round(cssWidth * dpr);
+    const pixelHeight = Math.round(cssHeight * dpr);
+    if (cubeCanvas.width !== pixelWidth || cubeCanvas.height !== pixelHeight) {
+      cubeCanvas.width = pixelWidth;
+      cubeCanvas.height = pixelHeight;
     }
-    twistyPlayer.pause();
-    twistyPlayer.alg = currentAlgForPlayer();
-    twistyPlayer.timestamp = "end";
+
+    const ctx = cubeContext;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+    // Paint the viewer background onto the canvas so rendering is consistent
+    // even when the canvas is composited independently by the browser.
+    const background = ctx.createRadialGradient(cssWidth * 0.5, cssHeight * 0.42, 8, cssWidth * 0.5, cssHeight * 0.48, Math.max(cssWidth, cssHeight) * 0.72);
+    background.addColorStop(0, "#263a55");
+    background.addColorStop(0.7, "#172438");
+    background.addColorStop(1, "#101827");
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    // Draw a subtle grounding shadow behind the outer stickers.
+    const shadow = ctx.createRadialGradient(cssWidth * 0.5, cssHeight * 0.70, 4, cssWidth * 0.5, cssHeight * 0.70, cssWidth * 0.34);
+    shadow.addColorStop(0, "rgba(0,0,0,.34)");
+    shadow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.ellipse(cssWidth * 0.5, cssHeight * 0.66, cssWidth * 0.30, cssHeight * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const n = currentMode === "2x2x2" ? 2 : 3;
+    const centerSpacing = n === 2 ? 0.75 : 1.03;
+    const half = n === 2 ? 0.72 : 0.485;
+    const faceInset = n === 2 ? 0.035 : 0.026;
+    const tileHalf = half - faceInset;
+    const cameraDistance = 7.5;
+    const focalLength = Math.min(cssWidth, cssHeight) * 0.95;
+    const facesToDraw = [];
+
+    const project = (worldPoint) => {
+      const [x, y, z] = rotateForCamera(worldPoint);
+      const depth = cameraDistance - z;
+      const scale = focalLength / depth;
+      return [cssWidth * 0.5 + x * scale, cssHeight * 0.52 - y * scale, z];
+    };
+
+    for (const cubie of state) {
+      const center = [cubie.x * centerSpacing, cubie.y * centerSpacing, cubie.z * centerSpacing];
+      for (const [normalKey, color] of Object.entries(cubie.stickers)) {
+        const geometry = FACE_GEOMETRY[normalKey];
+        if (!geometry || !color) continue;
+        const cameraNormal = rotateForCamera(geometry.normal);
+        // Only draw outward-facing stickers. Hidden/internal faces are never drawn.
+        if (cameraNormal[2] <= 0.015) continue;
+        const worldPoints = geometry.corners.map(([a, b]) => {
+          const local = geometry.point(a * tileHalf, b * tileHalf, half);
+          return [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
+        });
+        const projected = worldPoints.map(project);
+        const averageDepth = projected.reduce((sum, point) => sum + point[2], 0) / projected.length;
+        const brightness = 0.82 + 0.18 * Math.min(1, Math.max(0, cameraNormal[2]));
+        facesToDraw.push({ points: projected, depth: averageDepth, color, fill: shadeSticker(color, brightness) });
+      }
+    }
+
+    // Painter's order: far faces first, near faces last.
+    facesToDraw.sort((a, b) => a.depth - b.depth);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    for (const face of facesToDraw) {
+      polygonPath(ctx, face.points);
+      ctx.fillStyle = face.fill;
+      ctx.fill();
+      // Dark outlines create the cubie gaps without exposing colored inner faces.
+      ctx.strokeStyle = "#101722";
+      ctx.lineWidth = Math.max(2.5, Math.min(5, cssWidth * 0.009));
+      ctx.stroke();
+
+      // A small inset highlight gives the stickers a clean, slightly beveled edge.
+      const centerX = face.points.reduce((sum, p) => sum + p[0], 0) / 4;
+      const centerY = face.points.reduce((sum, p) => sum + p[1], 0) / 4;
+      const insetPoints = face.points.map(([x, y]) => [centerX + (x - centerX) * 0.965, centerY + (y - centerY) * 0.965]);
+      polygonPath(ctx, insetPoints);
+      ctx.strokeStyle = "rgba(255,255,255,.12)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
 
   function updateAfterMove() {
-    updateTwistyPlayer();
+    renderCube();
     renderHistory();
-    updateStatus(currentStateIsSolved());
+    updateStatus(stateIsSolved(buildCurrentState()));
   }
 
-  async function startSelectedAlgorithm() {
+  function startSelectedAlgorithm() {
     const selected = algorithms.find((item) => item.id === select.value && item.puzzle === currentMode);
     currentAlgorithm = selected || null;
     userMoves = [];
-    inverseSetupAlg = "";
+    inverseSetupMoves = [];
+    if (!selected) {
+      $("algorithmName").textContent = "手順がありません";
+      $("algorithmText").textContent = "手順をインポートまたは登録してください。";
+      renderCube();
+      renderHistory();
+      updateStatus(false);
+      return;
+    }
     try {
-      currentKPuzzle = await getKPuzzle(currentMode);
-      if (!selected) {
-        $("algorithmName").textContent = "手順がありません";
-        $("algorithmText").textContent = "手順をインポートまたは登録してください。";
-        createTwistyPlayer();
-        renderHistory();
-        updateStatus(false);
-        return;
-      }
-
       const parsed = parseAlgorithm(selected.algorithm);
-      validateAlgorithm(parsed, currentKPuzzle);
-      inverseSetupAlg = parsed.invert().toString();
-      // Validate the inverse setup with the same official puzzle model.
-      currentKPuzzle.algToTransformation(inverseSetupAlg);
+      // Validate each move against the selected puzzle before storing it.
+      const testState = makeSolvedState(currentMode);
+      for (const move of parsed) applyMove(testState, move, currentMode);
+      inverseSetupMoves = invertMoves(parsed);
+      // Build once now to catch any unsupported inverse move as well.
+      buildCurrentState();
       $("algorithmName").textContent = `${selected.name} · ${selected.category || "その他"}`;
       $("algorithmText").textContent = selected.algorithm;
-      createTwistyPlayer();
+      renderCube();
       renderHistory();
       updateStatus(false);
       setModeUI();
     } catch (error) {
       currentAlgorithm = null;
-      inverseSetupAlg = "";
-      createTwistyPlayer();
+      inverseSetupMoves = [];
+      renderCube();
       setNotice(`手順を読み込めません：${error.message}`, true);
-      updateStatus(false);
     }
   }
 
-  async function switchMode(mode) {
+  function switchMode(mode) {
     currentMode = normalizePuzzle(mode);
-    currentKPuzzle = null;
     $("algorithmSearch").value = "";
     setModeUI();
-    renderAlgorithmOptions();
-    await startSelectedAlgorithm();
+    const selectedId = renderAlgorithmOptions();
+    if (selectedId) startSelectedAlgorithm();
+    else startSelectedAlgorithm();
   }
 
   function doMove(move) {
-    if (!currentAlgorithm || !currentKPuzzle) return;
+    if (!currentAlgorithm) return;
     try {
-      const nextAlg = [currentAlgForPlayer(), move].filter(Boolean).join(" ");
-      currentKPuzzle.algToTransformation(nextAlg);
+      const testState = buildCurrentState();
+      applyMove(testState, move, currentMode);
       userMoves.push(move);
       updateAfterMove();
     } catch (error) {
@@ -275,9 +548,9 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
 
   function resetPractice() {
     userMoves = [];
-    updateTwistyPlayer();
+    renderCube();
     renderHistory();
-    updateStatus(currentStateIsSolved());
+    updateStatus(stateIsSolved(buildCurrentState()));
   }
 
   function undoMove() {
@@ -286,7 +559,7 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     updateAfterMove();
   }
 
-  async function addAlgorithm() {
+  function addAlgorithm() {
     const name = $("newName").value.trim();
     const category = $("newCategory").value.trim() || "その他";
     const algorithm = $("newAlgorithm").value.trim();
@@ -296,16 +569,16 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
       return;
     }
     try {
-      const parsed = parseAlgorithm(algorithm);
-      const kpuzzle = await getKPuzzle(puzzle);
-      validateAlgorithm(parsed, kpuzzle);
-      const normalized = parsed.toString();
+      const moves = parseAlgorithm(algorithm);
+      const testState = makeSolvedState(puzzle);
+      for (const move of moves) applyMove(testState, move, puzzle);
+      const normalized = moves.join(" ");
       const item = { id: `custom-${newId()}`, puzzle, name, category, algorithm: normalized };
       algorithms.push(item);
       saveCustomAlgorithms();
       if (puzzle === currentMode) {
         renderAlgorithmOptions(item.id);
-        await startSelectedAlgorithm();
+        startSelectedAlgorithm();
       }
       $("newName").value = "";
       $("newCategory").value = "";
@@ -392,15 +665,15 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
           }
           const fallbackPuzzle = extension === "csv" ? currentMode : "3x3x3";
           const puzzle = normalizePuzzle(rawItem.puzzle ?? rawItem.mode, fallbackPuzzle);
-          const parsed = parseAlgorithm(rawItem.algorithm);
-          const kpuzzle = await getKPuzzle(puzzle);
-          validateAlgorithm(parsed, kpuzzle);
+          const moves = parseAlgorithm(rawItem.algorithm);
+          const testState = makeSolvedState(puzzle);
+          for (const move of moves) applyMove(testState, move, puzzle);
           const normalized = {
             id: `custom-${newId()}`,
             puzzle,
             name: rawItem.name.trim() || `Imported ${index + 1}`,
             category: typeof rawItem.category === "string" && rawItem.category.trim() ? rawItem.category.trim() : "その他",
-            algorithm: parsed.toString()
+            algorithm: moves.join(" ")
           };
           if (isDuplicate(normalized, algorithms) || isDuplicate(normalized, imported)) { duplicates++; continue; }
           imported.push(normalized);
@@ -416,7 +689,7 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
       algorithms = [...algorithms, ...imported];
       saveCustomAlgorithms();
       renderAlgorithmOptions(imported.find((item) => item.puzzle === currentMode)?.id || currentAlgorithm?.id);
-      if (imported.some((item) => item.puzzle === currentMode)) await startSelectedAlgorithm();
+      if (imported.some((item) => item.puzzle === currentMode)) startSelectedAlgorithm();
       const errorSummary = errors.length ? `、エラー ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
       setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
     } catch (error) {
@@ -442,29 +715,74 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     setNotice("CSV見本をダウンロードしました。");
   }
 
+  function setCamera() {
+    renderCube();
+  }
+
+  function initializeCameraControls() {
+    viewer.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      pointerDrag = { x: event.clientX, y: event.clientY, cameraX, cameraY };
+      viewer.setPointerCapture(event.pointerId);
+      viewer.classList.add("dragging");
+    });
+    viewer.addEventListener("pointermove", (event) => {
+      if (!pointerDrag) return;
+      const dx = event.clientX - pointerDrag.x;
+      const dy = event.clientY - pointerDrag.y;
+      cameraY = pointerDrag.cameraY + dx * 0.65;
+      cameraX = Math.max(-75, Math.min(75, pointerDrag.cameraX - dy * 0.55));
+      setCamera();
+    });
+    const stop = () => { pointerDrag = null; viewer.classList.remove("dragging"); };
+    viewer.addEventListener("pointerup", stop);
+    viewer.addEventListener("pointercancel", stop);
+    if ("ResizeObserver" in window) {
+      resizeObserver = new ResizeObserver(() => renderCube());
+      resizeObserver.observe(viewer);
+    } else {
+      window.addEventListener("resize", renderCube);
+    }
+    setCamera();
+  }
+
   function registerOfflineSupport() {
     const label = $("offlineStatus");
     const updateNetworkLabel = () => {
-      if (!navigator.onLine) label.textContent = "オフラインモード";
-      else if (navigator.serviceWorker?.controller) label.textContent = "オンライン（オフラインキャッシュ対応）";
-      else label.textContent = "オンライン（オフライン準備中）";
+      if (!navigator.onLine) label.textContent = "オフライン";
+      else label.textContent = "オンライン";
     };
     updateNetworkLabel();
     window.addEventListener("online", updateNetworkLabel);
     window.addEventListener("offline", updateNetworkLabel);
-    navigator.serviceWorker?.addEventListener("controllerchange", updateNetworkLabel);
-    if (location.protocol === "file:") label.textContent = "file://では起動できません。GitHub Pagesから開いてください。";
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("https")) {
+      navigator.serviceWorker.register("./service-worker.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => {
+          label.textContent = navigator.onLine ? "オフライン利用準備OK" : "オフライン動作中";
+        })
+        .catch((error) => {
+          console.warn("Service Worker registration failed:", error);
+          label.textContent = navigator.onLine ? "オンライン" : "オフライン（キャッシュ未設定）";
+        });
+    } else if (location.protocol === "file:") {
+      label.textContent = "ローカル実行";
+    }
   }
 
-  async function initialize() {
+  function initialize() {
     try {
+      if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
+      initializeCameraControls();
       currentMode = "3x3x3";
       setModeUI();
-      renderAlgorithmOptions();
+      const selectedId = renderAlgorithmOptions();
+      if (selectedId) startSelectedAlgorithm();
+      else startSelectedAlgorithm();
+      $("statusText").textContent = "練習開始";
       registerOfflineSupport();
-      await startSelectedAlgorithm();
-      if (currentAlgorithm) statusText.textContent = "練習開始";
     } catch (error) {
       console.error(error);
       viewer.textContent = `初期化エラー：${error.message}`;
@@ -473,14 +791,14 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     }
   }
 
-  $("mode333").addEventListener("click", () => { void switchMode("3x3x3"); });
-  $("mode222").addEventListener("click", () => { void switchMode("2x2x2"); });
+  $("mode333").addEventListener("click", () => switchMode("3x3x3"));
+  $("mode222").addEventListener("click", () => switchMode("2x2x2"));
   $("algorithmSearch").addEventListener("input", () => {
     const selectedId = renderAlgorithmOptions();
-    if (selectedId && selectedId !== currentAlgorithm?.id) void startSelectedAlgorithm();
-    else if (!selectedId) void startSelectedAlgorithm();
+    if (selectedId && selectedId !== currentAlgorithm?.id) startSelectedAlgorithm();
+    else if (!selectedId) startSelectedAlgorithm();
   });
-  select.addEventListener("change", () => { void startSelectedAlgorithm(); });
+  select.addEventListener("change", startSelectedAlgorithm);
   $("resetButton").addEventListener("click", resetPractice);
   $("resetButtonBottom").addEventListener("click", resetPractice);
   $("undoButton").addEventListener("click", undoMove);
@@ -488,7 +806,7 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     const button = event.target.closest("button[data-move]");
     if (button) doMove(button.dataset.move);
   });
-  $("addAlgorithmButton").addEventListener("click", () => { void addAlgorithm(); });
+  $("addAlgorithmButton").addEventListener("click", addAlgorithm);
   $("exportButton").addEventListener("click", exportAlgorithms);
   $("csvTemplateButton").addEventListener("click", downloadCsvTemplate);
   $("importFile").addEventListener("change", (event) => {
@@ -496,5 +814,5 @@ import { cube2x2x2, cube3x3x3 } from "https://cdn.cubing.net/v0/js/cubing/puzzle
     if (file) importAlgorithms(file);
   });
 
-  void initialize();
+  initialize();
 })();
