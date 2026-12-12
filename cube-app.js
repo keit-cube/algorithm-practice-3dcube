@@ -5,6 +5,7 @@
   const STORAGE_KEY = "cube-practice-algorithms-v2";
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
   const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
+  const PRACTICE_SELECTION_STORAGE_KEY = "cube-practice-selected-algorithms-v1";
   // Palette slots retain their familiar names, but every displayed color can be customized.
   // Opposite pairs remain fixed: white/yellow, red/orange, green/blue.
   const COLOR_DEFINITIONS = {
@@ -61,6 +62,7 @@
   const manageNotice = $("manageNotice");
 
   let algorithms = [];
+  let practiceSelections = { "3x3x3": new Set(), "2x2x2": new Set() };
   let currentAlgorithm = null;
   let currentMode = "3x3x3";
   let inverseSetupMoves = [];
@@ -498,8 +500,44 @@
   }
 
   function setNotice(message, isError = false) {
-    manageNotice.textContent = message;
-    manageNotice.classList.toggle("error", isError);
+    for (const target of [manageNotice, $("addNotice")].filter(Boolean)) {
+      target.textContent = message;
+      target.classList.toggle("error", isError);
+    }
+    updateDataCounts();
+  }
+
+  function loadPracticeSelections() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(PRACTICE_SELECTION_STORAGE_KEY);
+      if (raw) saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) saved = null;
+    } catch (error) {
+      console.warn("練習手順の選択状態を読み込めませんでした", error);
+    }
+
+    for (const mode of ["3x3x3", "2x2x2"]) {
+      const validIds = new Set(algorithms.filter((item) => item.puzzle === mode).map((item) => item.id));
+      const source = saved && Array.isArray(saved[mode])
+        ? saved[mode]
+        : (!saved ? [...validIds].slice(0, 1) : []);
+      practiceSelections[mode] = new Set(source.filter((id) => validIds.has(id)));
+    }
+    savePracticeSelections();
+  }
+
+  function savePracticeSelections() {
+    try {
+      const data = {
+        "3x3x3": [...practiceSelections["3x3x3"]],
+        "2x2x2": [...practiceSelections["2x2x2"]]
+      };
+      localStorage.setItem(PRACTICE_SELECTION_STORAGE_KEY, JSON.stringify(data));
+    } catch (error) {
+      console.warn("練習手順の選択状態を保存できませんでした", error);
+    }
+    updatePracticeSelectionSummary();
   }
 
   function getModeAlgorithms() {
@@ -511,9 +549,150 @@
     });
   }
 
+  function updatePracticeSelectionSummary() {
+    const selected = practiceSelections[currentMode] || new Set();
+    const currentName = currentAlgorithm?.name || "未選択";
+    const summary = $("selectedPracticeSummary");
+    if (summary) summary.textContent = `${selected.size}件選択中 · 現在：${currentName}`;
+    const hasSelection = selected.size > 0;
+    for (const button of [$("nextAlgorithmButton"), $("nextAlgorithmDialogButton")]) {
+      if (button) button.disabled = !hasSelection;
+    }
+  }
+
+  function renderPracticeChecklist() {
+    const list = $("practiceChecklist");
+    if (!list) return;
+    const items = getModeAlgorithms();
+    const selected = practiceSelections[currentMode];
+    list.replaceChildren();
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "practice-empty";
+      empty.textContent = algorithms.some((item) => item.puzzle === currentMode)
+        ? "検索条件に一致する手順がありません。"
+        : "このモードには手順がありません。手順を追加するか、データを読み込んでください。";
+      list.appendChild(empty);
+    }
+
+    for (const item of items) {
+      const label = document.createElement("label");
+      label.className = "practice-item";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = selected.has(item.id);
+      checkbox.dataset.algorithmId = item.id;
+      checkbox.setAttribute("aria-label", `${item.name}を練習対象にする`);
+
+      const content = document.createElement("span");
+      const name = document.createElement("span");
+      name.className = "practice-item-name";
+      name.textContent = item.name;
+      const meta = document.createElement("span");
+      meta.className = "practice-item-meta";
+      meta.textContent = `${item.category || "その他"} · ${item.puzzle === "3x3x3" ? "3×3×3" : "2×2×2"}`;
+      const alg = document.createElement("span");
+      alg.className = "practice-item-alg";
+      alg.textContent = item.algorithm;
+      content.append(name, meta, alg);
+      label.append(checkbox, content);
+      list.appendChild(label);
+    }
+
+    const total = algorithms.filter((item) => item.puzzle === currentMode).length;
+    $("algorithmCount").textContent = `${items.length}件表示 / ${total}件 · ${selected.size}件選択中`;
+    updatePracticeSelectionSummary();
+  }
+
+  function updateDataCounts() {
+    const target = $("dataCounts");
+    if (!target) return;
+    target.textContent = `3×3×3：${algorithms.filter((item) => item.puzzle === "3x3x3").length}件 / 2×2×2：${algorithms.filter((item) => item.puzzle === "2x2x2").length}件`;
+  }
+
+  function chooseVisibleAlgorithms() {
+    for (const item of getModeAlgorithms()) practiceSelections[currentMode].add(item.id);
+    savePracticeSelections();
+    renderPracticeChecklist();
+  }
+
+  function clearModeAlgorithmSelection() {
+    practiceSelections[currentMode].clear();
+    savePracticeSelections();
+    renderPracticeChecklist();
+  }
+
+  function nextRandomAlgorithm() {
+    const selectedIds = practiceSelections[currentMode];
+    let candidates = algorithms.filter((item) => item.puzzle === currentMode && selectedIds.has(item.id));
+    if (!candidates.length) {
+      const notice = $("practiceSelectionNotice");
+      if (notice) {
+        notice.textContent = "練習する手順にチェックを入れてください。";
+        notice.classList.add("error");
+      }
+      return false;
+    }
+    if (candidates.length > 1 && currentAlgorithm && currentAlgorithm.puzzle === currentMode) {
+      const alternatives = candidates.filter((item) => item.id !== currentAlgorithm.id);
+      if (alternatives.length) candidates = alternatives;
+    }
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    select.value = chosen.id;
+    startSelectedAlgorithm();
+    const notice = $("practiceSelectionNotice");
+    if (notice) {
+      notice.textContent = `次の手順：${chosen.name}`;
+      notice.classList.remove("error");
+    }
+    updatePracticeSelectionSummary();
+    return true;
+  }
+
+  function generateScramble() {
+    const length = currentMode === "2x2x2" ? 11 : 20;
+    const faces = ["U", "D", "R", "L", "F", "B"];
+    const axisForFace = { U: "y", D: "y", R: "x", L: "x", F: "z", B: "z" };
+    const suffixes = ["", "'", "2"];
+    const moves = [];
+    let previousAxis = "";
+    while (moves.length < length) {
+      const available = faces.filter((face) => axisForFace[face] !== previousAxis);
+      const face = available[Math.floor(Math.random() * available.length)];
+      const suffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+      moves.push(face + suffix);
+      previousAxis = axisForFace[face];
+    }
+    return moves;
+  }
+
+  function startRandomScramble() {
+    cancelMoveAnimations();
+    const scrambleMoves = generateScramble();
+    currentAlgorithm = {
+      id: `scramble-${Date.now()}`,
+      puzzle: currentMode,
+      name: "ランダムスクランブル",
+      category: "スクランブル",
+      algorithm: scrambleMoves.join(" ")
+    };
+    inverseSetupMoves = [...scrambleMoves];
+    userMoves = [];
+    solvedBaseActive = false;
+    $("algorithmName").textContent = currentAlgorithm.name;
+    $("algorithmText").textContent = currentAlgorithm.algorithm;
+    renderCube();
+    renderHistory();
+    updateStatus(stateIsSolved(buildCurrentState()));
+    updatePracticeSelectionSummary();
+  }
+
   function renderAlgorithmOptions(preferredId) {
-    const modeItems = getModeAlgorithms();
-    const selectedId = preferredId || currentAlgorithm?.id;
+    const modeItems = algorithms.filter((item) => item.puzzle === currentMode);
+    const selectedIds = practiceSelections[currentMode] || new Set();
+    const firstCheckedId = modeItems.find((item) => selectedIds.has(item.id))?.id;
+    const selectedId = preferredId || (currentAlgorithm?.puzzle === currentMode ? currentAlgorithm.id : null) || firstCheckedId;
     select.replaceChildren();
     let previousCategory = null;
     let group = null;
@@ -533,7 +712,7 @@
     const preferredExists = selectedId && modeItems.some((item) => item.id === selectedId);
     if (preferredExists) select.value = selectedId;
     else if (modeItems.length) select.value = modeItems[0].id;
-    $("algorithmCount").textContent = `${modeItems.length}件 / 登録総数 ${algorithms.filter((item) => item.puzzle === currentMode).length}件`;
+    $("algorithmCount").textContent = `${modeItems.length}件 / 登録総数 ${modeItems.length}件`;
     return select.value;
   }
 
@@ -765,7 +944,17 @@
     setModeUI();
     const selectedId = renderAlgorithmOptions();
     if (selectedId) startSelectedAlgorithm();
-    else startSelectedAlgorithm();
+    else {
+      currentAlgorithm = null;
+      inverseSetupMoves = [];
+      userMoves = [];
+      renderCube();
+      renderHistory();
+      updateStatus(false);
+    }
+    renderPracticeChecklist();
+    updatePracticeSelectionSummary();
+    updateDataCounts();
   }
 
   function cancelMoveAnimations() {
@@ -882,10 +1071,14 @@
       const item = { id: `custom-${newId()}`, puzzle, name, category, algorithm: normalized };
       algorithms.push(item);
       saveCustomAlgorithms();
+      practiceSelections[puzzle].add(item.id);
+      savePracticeSelections();
       if (puzzle === currentMode) {
         renderAlgorithmOptions(item.id);
         startSelectedAlgorithm();
+        renderPracticeChecklist();
       }
+      updateDataCounts();
       $("newName").value = "";
       $("newCategory").value = "";
       $("newAlgorithm").value = "";
@@ -995,7 +1188,9 @@
       algorithms = [...algorithms, ...imported];
       saveCustomAlgorithms();
       renderAlgorithmOptions(imported.find((item) => item.puzzle === currentMode)?.id || currentAlgorithm?.id);
-      if (imported.some((item) => item.puzzle === currentMode)) startSelectedAlgorithm();
+      if (imported.some((item) => item.puzzle === currentMode) && !currentAlgorithm) startSelectedAlgorithm();
+      renderPracticeChecklist();
+      updateDataCounts();
       const errorSummary = errors.length ? `、エラー ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
       setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
     } catch (error) {
@@ -1094,15 +1289,20 @@
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       loadCubeSettings();
       algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
+      loadPracticeSelections();
       initializeCubeSettingsControls();
       initializeCameraControls();
       const extraTurns = $("extraTurns");
       if (extraTurns) extraTurns.open = true;
       currentMode = "3x3x3";
       setModeUI();
-      const selectedId = renderAlgorithmOptions();
+      const preferredId = algorithms.find((item) => item.puzzle === currentMode && practiceSelections[currentMode].has(item.id))?.id;
+      const selectedId = renderAlgorithmOptions(preferredId);
       if (selectedId) startSelectedAlgorithm();
       else startSelectedAlgorithm();
+      renderPracticeChecklist();
+      updatePracticeSelectionSummary();
+      updateDataCounts();
       $("statusText").textContent = "練習開始";
       registerOfflineSupport();
     } catch (error) {
@@ -1114,26 +1314,69 @@
   }
 
   const settingsDialog = $("cubeSettingsDialog");
+  const addAlgorithmDialog = $("addAlgorithmDialog");
+  const dataManagerDialog = $("dataManagerDialog");
+  const practiceSelectionDialog = $("practiceSelectionDialog");
+
+  function openDialog(dialog) {
+    if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  function bindDialogClose(dialog, buttonIds) {
+    for (const id of buttonIds) $(id).addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
   $("openSettingsButton").addEventListener("click", () => {
     renderCubeSettings();
-    if (!settingsDialog.open) settingsDialog.showModal();
+    openDialog(settingsDialog);
   });
-  $("closeSettingsButton").addEventListener("click", () => settingsDialog.close());
-  settingsDialog.addEventListener("click", (event) => {
-    if (event.target === settingsDialog) settingsDialog.close();
-  });
-  $("solvedStateButton").addEventListener("click", restoreSolvedState);
+  bindDialogClose(settingsDialog, ["closeSettingsButton"]);
 
+  $("openAddAlgorithmButton").addEventListener("click", () => {
+    $("newPuzzle").value = currentMode;
+    $("addNotice").textContent = "";
+    openDialog(addAlgorithmDialog);
+  });
+  bindDialogClose(addAlgorithmDialog, ["closeAddAlgorithmDialogButton"]);
+
+  $("openDataManagerButton").addEventListener("click", () => {
+    updateDataCounts();
+    openDialog(dataManagerDialog);
+  });
+  bindDialogClose(dataManagerDialog, ["closeDataManagerDialogButton"]);
+
+  $("openPracticeSelectionButton").addEventListener("click", () => {
+    $("algorithmSearch").value = "";
+    $("practiceSelectionNotice").textContent = "";
+    $("practiceSelectionNotice").classList.remove("error");
+    renderPracticeChecklist();
+    openDialog(practiceSelectionDialog);
+  });
+  bindDialogClose(practiceSelectionDialog, ["closePracticeSelectionDialogButton", "closePracticeSelectionDialogFooterButton"]);
+  $("algorithmSearch").addEventListener("input", renderPracticeChecklist);
+  $("practiceChecklist").addEventListener("change", (event) => {
+    const checkbox = event.target.closest("input[type='checkbox'][data-algorithm-id]");
+    if (!checkbox) return;
+    if (checkbox.checked) practiceSelections[currentMode].add(checkbox.dataset.algorithmId);
+    else practiceSelections[currentMode].delete(checkbox.dataset.algorithmId);
+    savePracticeSelections();
+    renderPracticeChecklist();
+  });
+  $("selectVisibleAlgorithmsButton").addEventListener("click", chooseVisibleAlgorithms);
+  $("clearSelectedAlgorithmsButton").addEventListener("click", clearModeAlgorithmSelection);
+  $("nextAlgorithmButton").addEventListener("click", nextRandomAlgorithm);
+  $("nextAlgorithmDialogButton").addEventListener("click", () => {
+    if (nextRandomAlgorithm()) practiceSelectionDialog.close();
+  });
+  $("scrambleButton").addEventListener("click", startRandomScramble);
+  $("repeatButton").addEventListener("click", resetPractice);
+
+  $("solvedStateButton").addEventListener("click", restoreSolvedState);
   $("mode333").addEventListener("click", () => switchMode("3x3x3"));
   $("mode222").addEventListener("click", () => switchMode("2x2x2"));
-  $("algorithmSearch").addEventListener("input", () => {
-    const selectedId = renderAlgorithmOptions();
-    if (selectedId && selectedId !== currentAlgorithm?.id) startSelectedAlgorithm();
-    else if (!selectedId) startSelectedAlgorithm();
-  });
-  select.addEventListener("change", startSelectedAlgorithm);
-  $("resetButton").addEventListener("click", resetPractice);
-  $("resetButtonBottom").addEventListener("click", resetPractice);
   $("undoButton").addEventListener("click", undoMove);
   $("viewResetButton").addEventListener("click", resetCameraView);
   $("controlsPanel").addEventListener("click", (event) => {

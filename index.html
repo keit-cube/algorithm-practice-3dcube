@@ -164,6 +164,36 @@
     .settings-notice { min-height:16px; margin-top:7px; color:var(--good); font-size:10px; }
     .notice { min-height:17px; margin-top:8px; font-size:11px; color:var(--muted); }
     .notice.error { color:var(--danger); }
+    .header-tool-button { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+    .selection-section { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+    .selection-section > .mode-title { grid-column:1/-1; margin:0; }
+    .selection-section .mode-row { grid-column:1; }
+    .scramble-button { grid-column:2; min-height:42px; background:linear-gradient(180deg,#283f5d,#1d304a); border-color:#577ca6; }
+    .practice-picker-row { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:9px; border-top:1px solid rgba(255,255,255,.07); }
+    .practice-picker-label { min-width:0; }
+    .practice-picker-label .section-title { margin:0 0 3px; }
+    .selected-practice-summary { display:block; color:var(--muted); font-size:10px; line-height:1.35; }
+    .practice-main-actions { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .practice-main-actions .btn { min-height:38px; }
+    .algorithm-internal-state { display:none !important; }
+    .practice-dialog { width:min(620px, calc(100vw - 24px)); }
+    .practice-picker-tools { position:sticky; top:0; z-index:2; padding:3px 0 9px; background:linear-gradient(180deg,rgba(26,39,59,.99),rgba(26,39,59,.94)); }
+    .practice-picker-tools .search-input { margin:0; }
+    .practice-picker-tool-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; }
+    .practice-picker-bulk-actions { display:flex; gap:6px; }
+    .practice-picker-bulk-actions .btn { padding:6px 8px; font-size:10px; }
+    .practice-checklist { display:grid; gap:7px; max-height:min(48dvh,440px); overflow:auto; padding:2px 2px 8px; overscroll-behavior:contain; }
+    .practice-item { display:grid; grid-template-columns:22px minmax(0,1fr); gap:9px; align-items:center; padding:10px 11px; border:1px solid #2c405b; border-radius:10px; background:#101a29; cursor:pointer; }
+    .practice-item:has(input:checked) { border-color:#5d9ed5; background:#142940; }
+    .practice-item input { width:17px; height:17px; accent-color:#67b7ff; }
+    .practice-item-name { font-size:12px; font-weight:800; color:#eef5ff; }
+    .practice-item-meta { margin-top:3px; font-size:10px; color:var(--muted); }
+    .practice-item-alg { margin-top:4px; font-size:10px; color:#9db3ce; overflow-wrap:anywhere; }
+    .practice-empty { padding:20px 10px; text-align:center; color:var(--muted); font-size:12px; }
+    .practice-dialog-actions { display:flex; gap:8px; justify-content:flex-end; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
+    .practice-dialog-actions .btn { min-width:105px; }
+    .data-manager-counts { color:var(--muted); font-size:12px; line-height:1.7; }
+
     footer { text-align:center; padding:22px 0 0; color:#70839c; font-size:10px; }
     @media (max-width:850px) { .layout { grid-template-columns:1fr; } .top-note { display:none; } }
     @media (max-width:480px) {
@@ -191,9 +221,10 @@
       header { gap: 7px; margin-bottom: 5px; min-height: 30px; }
       .header-actions { gap:5px; }
       .settings-trigger { min-height:29px; padding:4px 8px; border-radius:7px; font-size:10px; }
-      .brand { gap: 8px; }
-      .brand-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
-      h1 { font-size: 15px; }
+      .brand { gap: 8px; flex:0 1 auto; min-width:0; }
+      .brand > div:last-child { min-width:0; }
+      .brand-mark { width: 28px; height: 28px; flex:0 0 28px; border-radius: 8px; font-size: 15px; }
+      h1 { font-size: 13px; white-space:nowrap; }
       .subtitle, .top-note { display: none; }
 
       .layout {
@@ -205,8 +236,7 @@
           "mobile-cube"
           "mobile-history"
           "mobile-controls"
-          "mobile-algorithm"
-          "mobile-manager";
+          "mobile-algorithm";
         gap: 4px;
         align-items: start;
       }
@@ -217,9 +247,8 @@
       .layout > .panel:first-child > .algorithm-section { grid-area: mobile-algorithm; display: none; }
       .layout > .panel:nth-child(2) > .selection-section { grid-area: mobile-selector; }
       .layout > .panel:nth-child(2) > .controls { grid-area: mobile-controls; }
-      .layout > .panel:nth-child(2) > #managePanel { grid-area: mobile-manager; }
 
-      .panel-head, .cube-area, .history-section, .selection-section, .controls, .layout > .panel:nth-child(2) > #managePanel {
+      .panel-head, .cube-area, .history-section, .selection-section, .controls {
         background: linear-gradient(180deg, rgba(26,39,59,.98), rgba(19,29,45,.98));
         border-left: 1px solid var(--line);
         border-right: 1px solid var(--line);
@@ -233,23 +262,28 @@
       .status { font-size: 9px; gap:4px; }
       .status .dot { width:6px; height:6px; }
 
+      .header-actions { gap:3px; }
+      .header-tool-button, .settings-trigger { min-height:27px; padding:4px 6px; border-radius:7px; font-size:9px; gap:3px; }
       .selection-section {
         padding: 5px 7px !important;
         display: grid;
-        grid-template-columns: 104px minmax(0, 1fr);
-        grid-template-areas: "modes search" "modes select";
-        gap: 4px 6px;
+        grid-template-columns: minmax(0,1fr) minmax(102px,auto);
+        grid-template-areas: "title title" "modes scramble" "practice practice" "actions actions";
+        gap: 5px 6px;
         border-top: 1px solid var(--line) !important;
         border-radius: 10px;
       }
-      .selection-section > .section-title { display: none; }
-      .selection-section .mode-row { grid-area: modes; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; align-self: stretch; }
-      .selection-section .mode-btn { padding: 5px 2px; min-height: 100%; border-radius: 7px; font-size: 10px; line-height: 1.1; }
-      .selection-section .search-input { grid-area: search; margin: 0; min-height: 29px; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
-      .selection-section .select-row { grid-area: select; margin-top: 0 !important; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
-      .selection-section .select-row select { min-height: 29px; padding: 4px 7px; border-radius: 7px; font-size: 10px; }
-      .selection-section .select-row #resetButton { padding: 4px 7px; min-height: 29px; border-radius: 7px; font-size: 10px; }
-      .selection-section .hint { display: none; }
+      .selection-section > .mode-title { display:block; grid-area:title; margin:0; font-size:10px; }
+      .selection-section .mode-row { grid-area:modes; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+      .selection-section .mode-btn { padding:5px 2px; min-height:29px; border-radius:7px; font-size:10px; line-height:1.1; }
+      .selection-section .scramble-button { grid-area:scramble; min-height:29px; padding:5px 7px; border-radius:7px; font-size:10px; white-space:nowrap; }
+      .selection-section .practice-picker-row { grid-area:practice; padding-top:5px; gap:6px; }
+      .selection-section .practice-picker-label .section-title { display:block; margin:0 0 2px; font-size:10px; }
+      .selection-section .selected-practice-summary { font-size:9px; }
+      .selection-section #openPracticeSelectionButton { min-height:29px; padding:5px 8px; border-radius:7px; font-size:10px; }
+      .selection-section .practice-main-actions { grid-area:actions; gap:5px; }
+      .selection-section .practice-main-actions .btn { min-height:30px; padding:5px 7px; border-radius:7px; font-size:10px; }
+      .selection-section .hint { display:none; }
 
       .cube-area { padding: 5px 7px 4px; border-radius: 0 0 10px 10px; }
       #viewer { height: clamp(145px, 24dvh, 205px); border-radius: 10px; }
@@ -296,7 +330,6 @@
       .turn-btn { min-width: 0; min-height: 25px; padding: 3px 0; border-radius: 5px; font-size: 10px; line-height: 1; }
       .bottom-actions { grid-area: undo; margin-top: 0; gap: 5px; }
       .bottom-actions .btn { min-height: 31px; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
-      #resetButtonBottom { display: none; }
       .extra-turns { grid-area: extras; border: 1px solid #2a3b53; border-radius: 8px; background: #101a29; }
       /* Extra turns remain permanently visible on phones; only desktop can collapse them. */
       .extra-turns > summary { display:none; }
@@ -305,8 +338,6 @@
       .extra-grid .face-card { padding: 4px; }
 
       .algorithm-section { display: none; }
-      .layout > .panel:nth-child(2) > #managePanel { margin-top: 2px; border: 1px solid var(--line); border-radius: 9px; }
-      .layout > .panel:nth-child(2) > #managePanel > summary { padding: 8px 10px; font-size: 10px; }
       .settings-dialog { width:calc(100vw - 16px); max-height:88dvh; border-radius:14px; }
       .settings-dialog-head { padding:11px 12px; }
       .settings-dialog-head h2 { font-size:13px; }
@@ -325,9 +356,15 @@
       footer { display: none; }
     }
 
+    @media (max-width: 640px) and (max-height: 760px) {
+      /* Keep the six face-turn groups and the undo button in view on short phones. */
+      #viewer { height: clamp(108px, 17dvh, 135px); }
+    }
+
     @media (max-width: 370px) {
-      .selection-section { grid-template-columns: 94px minmax(0, 1fr); }
-      #viewer { height: clamp(135px, 21dvh, 175px); }
+      .selection-section { grid-template-columns: minmax(0,1fr) minmax(96px,auto); }
+      .header-tool-button span { display:none; }
+      #viewer { height: clamp(108px, 17dvh, 135px); }
       .turn-btn { min-height: 23px; font-size: 9px; }
       .face-card { padding-left: 2px; padding-right: 2px; }
       .face-grid { column-gap: 3px; }
@@ -346,6 +383,8 @@
       </div>
       <div class="header-actions">
         <div class="top-note">ボタン操作で手順を練習 · <span id="offlineStatus">端末内で動作</span></div>
+        <button id="openAddAlgorithmButton" class="btn ghost small header-tool-button" type="button" aria-haspopup="dialog" aria-controls="addAlgorithmDialog" title="手順を追加">＋ <span>手順追加</span></button>
+        <button id="openDataManagerButton" class="btn ghost small header-tool-button" type="button" aria-haspopup="dialog" aria-controls="dataManagerDialog" title="データを管理">▤ <span>データ管理</span></button>
         <button id="openSettingsButton" class="btn ghost small settings-trigger" type="button" aria-haspopup="dialog" aria-controls="cubeSettingsDialog" title="キューブ設定を開く">⚙ <span>設定</span></button>
       </div>
     </header>
@@ -385,6 +424,88 @@
       </div>
     </dialog>
 
+    <dialog id="addAlgorithmDialog" class="settings-dialog" aria-labelledby="addAlgorithmDialogTitle">
+      <div class="settings-dialog-head">
+        <h2 id="addAlgorithmDialogTitle">手順を追加</h2>
+        <button id="closeAddAlgorithmDialogButton" class="btn ghost settings-dialog-close" type="button" aria-label="手順追加を閉じる">×</button>
+      </div>
+      <div class="settings-dialog-body">
+        <div class="settings-block">
+          <div class="form-grid">
+            <div>
+              <label class="form-label" for="newName">手順名</label>
+              <input id="newName" type="text" placeholder="例：OLL Sune">
+            </div>
+            <div>
+              <label class="form-label" for="newCategory">分類</label>
+              <input id="newCategory" type="text" placeholder="例：OLL / PLL / 基本">
+            </div>
+            <div class="wide">
+              <label class="form-label" for="newPuzzle">対象モード</label>
+              <select id="newPuzzle">
+                <option value="3x3x3">3×3×3</option>
+                <option value="2x2x2">2×2×2</option>
+              </select>
+            </div>
+            <div class="wide">
+              <label class="form-label" for="newAlgorithm">解法アルゴリズム</label>
+              <input id="newAlgorithm" type="text" placeholder="例：R U R' U R U2 R'" spellcheck="false">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button id="addAlgorithmButton" class="btn primary small" type="button">手順を登録</button>
+          </div>
+          <div id="addNotice" class="notice" aria-live="polite"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="dataManagerDialog" class="settings-dialog" aria-labelledby="dataManagerDialogTitle">
+      <div class="settings-dialog-head">
+        <h2 id="dataManagerDialogTitle">データを管理</h2>
+        <button id="closeDataManagerDialogButton" class="btn ghost settings-dialog-close" type="button" aria-label="データ管理を閉じる">×</button>
+      </div>
+      <div class="settings-dialog-body">
+        <div class="settings-block">
+          <h3>登録済み手順</h3>
+          <p id="dataCounts" class="settings-note">3×3×3：0件 / 2×2×2：0件</p>
+          <div class="form-actions">
+            <button id="exportButton" class="btn small" type="button">JSONを書き出す</button>
+            <label class="btn small" for="importFile">JSON / CSVを読み込む</label>
+            <button id="csvTemplateButton" class="btn small ghost" type="button">CSV見本</button>
+            <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" hidden>
+          </div>
+          <p class="hint">JSONまたはCSVを一括読み込みできます。CSVの列は <code>name,category,algorithm,puzzle</code> です。登録データはこのブラウザに保存されます。</p>
+          <div id="manageNotice" class="notice" aria-live="polite"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="practiceSelectionDialog" class="settings-dialog practice-dialog" aria-labelledby="practiceSelectionDialogTitle">
+      <div class="settings-dialog-head">
+        <h2 id="practiceSelectionDialogTitle">練習する手順を選択</h2>
+        <button id="closePracticeSelectionDialogButton" class="btn ghost settings-dialog-close" type="button" aria-label="手順選択を閉じる">×</button>
+      </div>
+      <div class="settings-dialog-body">
+        <div class="practice-picker-tools">
+          <input id="algorithmSearch" class="search-input" type="text" placeholder="手順名・分類・アルゴリズムを検索" aria-label="手順を検索">
+          <div class="practice-picker-tool-row">
+            <span id="algorithmCount" class="count-label">0件</span>
+            <div class="practice-picker-bulk-actions">
+              <button id="selectVisibleAlgorithmsButton" class="btn ghost small" type="button">表示中を選択</button>
+              <button id="clearSelectedAlgorithmsButton" class="btn ghost small" type="button">選択解除</button>
+            </div>
+          </div>
+        </div>
+        <div id="practiceChecklist" class="practice-checklist" aria-label="練習手順一覧"></div>
+        <div id="practiceSelectionNotice" class="notice" aria-live="polite"></div>
+        <div class="practice-dialog-actions">
+          <button id="closePracticeSelectionDialogFooterButton" class="btn ghost" type="button">閉じる</button>
+          <button id="nextAlgorithmDialogButton" class="btn primary" type="button">次の手順</button>
+        </div>
+      </div>
+    </dialog>
+
     <div class="layout">
       <section class="panel" aria-label="キューブ表示と練習状況">
         <div class="panel-head">
@@ -414,18 +535,26 @@
 
       <section class="panel" aria-label="練習操作">
         <div class="section selection-section" style="border-top:0">
-          <h3 class="section-title">キューブモード</h3>
+          <h3 class="section-title mode-title">キューブモード</h3>
           <div class="mode-row">
             <button id="mode333" class="mode-btn active" type="button" data-mode="3x3x3">3×3×3</button>
             <button id="mode222" class="mode-btn" type="button" data-mode="2x2x2">2×2×2</button>
           </div>
-          <h3 class="section-title" style="margin-top:16px">練習する手順 <span class="count-label" id="algorithmCount"></span></h3>
-          <input id="algorithmSearch" class="search-input" type="text" placeholder="手順名・分類・アルゴリズムを検索" aria-label="手順を検索">
-          <div class="select-row" style="margin-top:9px">
-            <select id="algorithmSelect" aria-label="練習する手順"></select>
-            <button id="resetButton" class="btn primary">リセット</button>
+          <button id="scrambleButton" class="btn scramble-button" type="button">⤨ スクランブル</button>
+          <div class="practice-picker-row">
+            <div class="practice-picker-label">
+              <h3 class="section-title">練習する手順</h3>
+              <span id="selectedPracticeSummary" class="selected-practice-summary">1件選択中</span>
+            </div>
+            <button id="openPracticeSelectionButton" class="btn small" type="button" aria-haspopup="dialog" aria-controls="practiceSelectionDialog">手順を選択</button>
           </div>
-          <p class="hint">登録した解法アルゴリズムの逆手順をキューブに適用して、練習開始状態を作ります。モードごとに手順を管理します。</p>
+          <div class="practice-main-actions">
+            <button id="nextAlgorithmButton" class="btn primary" type="button">次の手順</button>
+            <button id="repeatButton" class="btn" type="button">もう一度</button>
+          </div>
+          <div class="algorithm-internal-state" hidden>
+            <select id="algorithmSelect" aria-hidden="true" tabindex="-1"></select>
+          </div>
         </div>
         <div class="controls" id="controlsPanel">
           <div class="controls-head">
@@ -460,7 +589,6 @@
           </div>
           <div class="bottom-actions">
             <button id="undoButton" class="btn ghost">1手戻す</button>
-            <button id="resetButtonBottom" class="btn">最初からやり直す</button>
           </div>
           <details id="extraTurns" class="extra-turns" open>
             <summary>中列回転・キューブ持ち替え（M / E / S / x / y / z）</summary>
@@ -494,41 +622,7 @@
             </div>
           </details>
         </div>
-        <details id="managePanel">
-          <summary>手順を追加・データを管理</summary>
-          <div class="manage-body">
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="newName">手順名</label>
-                <input id="newName" type="text" placeholder="例：OLL Sune">
-              </div>
-              <div>
-                <label class="form-label" for="newCategory">分類</label>
-                <input id="newCategory" type="text" placeholder="例：OLL / PLL / 基本">
-              </div>
-              <div>
-                <label class="form-label" for="newPuzzle">対象モード</label>
-                <select id="newPuzzle">
-                  <option value="3x3x3">3×3×3</option>
-                  <option value="2x2x2">2×2×2</option>
-                </select>
-              </div>
-              <div class="wide">
-                <label class="form-label" for="newAlgorithm">解法アルゴリズム</label>
-                <input id="newAlgorithm" type="text" placeholder="例：R U R' U R U2 R'" spellcheck="false">
-              </div>
-            </div>
-            <div class="form-actions">
-              <button id="addAlgorithmButton" class="btn primary small">手順を登録</button>
-              <button id="exportButton" class="btn small">JSONを書き出す</button>
-              <label class="btn small" for="importFile">JSON / CSVを読み込む</label>
-              <button id="csvTemplateButton" class="btn small ghost" type="button">CSV見本</button>
-              <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" hidden>
-            </div>
-            <p class="hint">100件以上の一括読み込みに対応しています。JSONまたはCSVを読み込めます。U/D/R/L/F/B、3×3のM/E/S、キューブ持ち替えx/y/z、幅広回転、括弧・交換子・共役子に対応します。CSVの列は <code>name,category,algorithm,puzzle</code>（手順名、分類、アルゴリズム、対象モード）です。puzzleは <code>3x3x3</code> または <code>2x2x2</code>。登録データはこのブラウザに保存されます。</p>
-            <div id="manageNotice" class="notice" aria-live="polite"></div>
-          </div>
-        </details>
+
       </section>
     </div>
     <footer>3D表示・回転処理は端末内で実行 · オフライン利用対応</footer>
