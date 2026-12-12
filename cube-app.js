@@ -4,13 +4,32 @@
 
   const STORAGE_KEY = "cube-practice-algorithms-v2";
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
-  const FACE_COLORS = {
-    "+x": "#d92f3a", // R: red
-    "-x": "#ff8a22", // L: orange
-    "+y": "#f7f7f2", // U: white
-    "-y": "#ffd52a", // D: yellow
-    "+z": "#19a65b", // F: green
-    "-z": "#2874d8"  // B: blue
+  const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
+  // Palette slots retain their familiar names, but every displayed color can be customized.
+  // Opposite pairs remain fixed: white/yellow, red/orange, green/blue.
+  const COLOR_DEFINITIONS = {
+    white:  { label: "白系", vector: [0, 1, 0], defaultHex: "#f7f7f2" },
+    yellow: { label: "黄系", vector: [0, -1, 0], defaultHex: "#ffd52a" },
+    red:    { label: "赤系", vector: [1, 0, 0], defaultHex: "#d92f3a" },
+    orange: { label: "橙系", vector: [-1, 0, 0], defaultHex: "#ff8a22" },
+    green:  { label: "緑系", vector: [0, 0, 1], defaultHex: "#19a65b" },
+    blue:   { label: "青系", vector: [0, 0, -1], defaultHex: "#2874d8" }
+  };
+  const COLOR_IDS = Object.keys(COLOR_DEFINITIONS);
+  const OPPOSITE_COLOR = { white: "yellow", yellow: "white", red: "orange", orange: "red", green: "blue", blue: "green" };
+  const DEFAULT_CUBE_SETTINGS = {
+    upColor: "white",
+    frontColor: "green",
+    palette: Object.fromEntries(Object.entries(COLOR_DEFINITIONS).map(([id, item]) => [id, item.defaultHex]))
+  };
+  let cubeSettings = structuredCloneSafe(DEFAULT_CUBE_SETTINGS);
+  let FACE_COLORS = {
+    "+x": DEFAULT_CUBE_SETTINGS.palette.red,
+    "-x": DEFAULT_CUBE_SETTINGS.palette.orange,
+    "+y": DEFAULT_CUBE_SETTINGS.palette.white,
+    "-y": DEFAULT_CUBE_SETTINGS.palette.yellow,
+    "+z": DEFAULT_CUBE_SETTINGS.palette.green,
+    "-z": DEFAULT_CUBE_SETTINGS.palette.blue
   };
   const DIRECTIONS = {
     "+x": [1, 0, 0], "-x": [-1, 0, 0],
@@ -62,6 +81,161 @@
 
   function newId() {
     return globalThis.crypto?.randomUUID?.() || `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  function structuredCloneSafe(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function isValidHexColor(value) {
+    return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+  }
+
+  function loadCubeSettings() {
+    cubeSettings = structuredCloneSafe(DEFAULT_CUBE_SETTINGS);
+    try {
+      const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved === "object") {
+          if (COLOR_IDS.includes(saved.upColor)) cubeSettings.upColor = saved.upColor;
+          if (COLOR_IDS.includes(saved.frontColor)) cubeSettings.frontColor = saved.frontColor;
+          if (saved.palette && typeof saved.palette === "object") {
+            for (const id of COLOR_IDS) {
+              if (isValidHexColor(saved.palette[id])) cubeSettings.palette[id] = saved.palette[id];
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("キューブ設定を読み込めませんでした", error);
+    }
+    normalizeCubeOrientationSettings();
+    updateFaceColorsFromSettings();
+  }
+
+  function normalizeCubeOrientationSettings() {
+    if (!COLOR_IDS.includes(cubeSettings.upColor)) cubeSettings.upColor = "white";
+    if (!COLOR_IDS.includes(cubeSettings.frontColor) ||
+        cubeSettings.frontColor === cubeSettings.upColor ||
+        cubeSettings.frontColor === OPPOSITE_COLOR[cubeSettings.upColor]) {
+      cubeSettings.frontColor = COLOR_IDS.find((id) => id !== cubeSettings.upColor && id !== OPPOSITE_COLOR[cubeSettings.upColor] && id === "green") ||
+        COLOR_IDS.find((id) => id !== cubeSettings.upColor && id !== OPPOSITE_COLOR[cubeSettings.upColor]);
+    }
+  }
+
+  function vectorCross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+
+  function vectorDot(a, b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  }
+
+  function directionKeyFromVector(vector) {
+    const rounded = vector.map((component) => Math.round(component));
+    if (rounded[0] === 1) return "+x";
+    if (rounded[0] === -1) return "-x";
+    if (rounded[1] === 1) return "+y";
+    if (rounded[1] === -1) return "-y";
+    if (rounded[2] === 1) return "+z";
+    if (rounded[2] === -1) return "-z";
+    throw new Error("色の向きを計算できませんでした。");
+  }
+
+  // Rotate the standard color scheme as a rigid cube so the chosen colors occupy U and F.
+  function updateFaceColorsFromSettings() {
+    const upVector = COLOR_DEFINITIONS[cubeSettings.upColor].vector;
+    const frontVector = COLOR_DEFINITIONS[cubeSettings.frontColor].vector;
+    const rightVector = vectorCross(upVector, frontVector);
+    const nextFaceColors = {};
+    for (const [colorId, definition] of Object.entries(COLOR_DEFINITIONS)) {
+      const source = definition.vector;
+      const target = [vectorDot(source, rightVector), vectorDot(source, upVector), vectorDot(source, frontVector)];
+      nextFaceColors[directionKeyFromVector(target)] = cubeSettings.palette[colorId];
+    }
+    FACE_COLORS = nextFaceColors;
+  }
+
+  function saveCubeSettings() {
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(cubeSettings));
+      const note = $("settingsNotice");
+      if (note) note.textContent = "設定をこのブラウザに保存しました。";
+    } catch (error) {
+      const note = $("settingsNotice");
+      if (note) note.textContent = "設定を保存できませんでした。ブラウザの保存領域を確認してください。";
+      console.warn("キューブ設定を保存できませんでした", error);
+    }
+  }
+
+  function updateOrientationSelects() {
+    const upSelect = $("upColorSelect");
+    const frontSelect = $("frontColorSelect");
+    if (!upSelect || !frontSelect) return;
+    const selectedUp = cubeSettings.upColor;
+    const selectedFront = cubeSettings.frontColor;
+    const excludedForUp = new Set([selectedFront, OPPOSITE_COLOR[selectedFront]]);
+    upSelect.replaceChildren();
+    for (const id of COLOR_IDS) {
+      if (excludedForUp.has(id)) continue;
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = `${COLOR_DEFINITIONS[id].label}（${cubeSettings.palette[id].toUpperCase()}）`;
+      upSelect.appendChild(option);
+    }
+    upSelect.value = selectedUp;
+
+    const excluded = new Set([selectedUp, OPPOSITE_COLOR[selectedUp]]);
+    frontSelect.replaceChildren();
+    for (const id of COLOR_IDS) {
+      if (excluded.has(id)) continue;
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = `${COLOR_DEFINITIONS[id].label}（${cubeSettings.palette[id].toUpperCase()}）`;
+      frontSelect.appendChild(option);
+    }
+    frontSelect.value = selectedFront;
+  }
+
+  function renderCubeSettings() {
+    updateOrientationSelects();
+    document.querySelectorAll("[data-palette-color]").forEach((input) => {
+      const id = input.dataset.paletteColor;
+      if (COLOR_IDS.includes(id)) input.value = cubeSettings.palette[id];
+    });
+  }
+
+  function applyCubeSettings() {
+    normalizeCubeOrientationSettings();
+    updateFaceColorsFromSettings();
+    updateOrientationSelects();
+    saveCubeSettings();
+    renderCube();
+    updateStatus(stateIsSolved(buildCurrentState()));
+  }
+
+  function initializeCubeSettingsControls() {
+    renderCubeSettings();
+    $("upColorSelect").addEventListener("change", (event) => {
+      cubeSettings.upColor = event.target.value;
+      normalizeCubeOrientationSettings();
+      applyCubeSettings();
+    });
+    $("frontColorSelect").addEventListener("change", (event) => {
+      cubeSettings.frontColor = event.target.value;
+      normalizeCubeOrientationSettings();
+      applyCubeSettings();
+    });
+    document.querySelectorAll("[data-palette-color]").forEach((input) => {
+      input.addEventListener("input", (event) => {
+        const id = event.target.dataset.paletteColor;
+        if (!COLOR_IDS.includes(id) || !isValidHexColor(event.target.value)) return;
+        cubeSettings.palette[id] = event.target.value.toLowerCase();
+        applyCubeSettings();
+      });
+      input.addEventListener("change", () => saveCubeSettings());
+    });
   }
 
   function normalizePuzzle(value, fallback = "3x3x3") {
@@ -894,10 +1068,12 @@
   function initialize() {
     try {
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
+      loadCubeSettings();
       algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
+      initializeCubeSettingsControls();
       initializeCameraControls();
       const extraTurns = $("extraTurns");
-      if (extraTurns) extraTurns.open = !window.matchMedia("(max-width: 640px)").matches;
+      if (extraTurns) extraTurns.open = true;
       currentMode = "3x3x3";
       setModeUI();
       const selectedId = renderAlgorithmOptions();

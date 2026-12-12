@@ -121,6 +121,22 @@
     .form-label { display:block; color:var(--muted); font-size:11px; margin:0 0 6px; }
     .form-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
     .hint { color:#8fa2ba; font-size:10px; line-height:1.6; margin:10px 0 0; }
+    .settings-panel { margin-top: 8px; border:1px solid var(--line); border-radius:12px; background:rgba(16,26,41,.72); overflow:hidden; }
+    .settings-panel > summary { cursor:pointer; padding:13px 15px; color:#cfe0f4; font-size:12px; font-weight:750; list-style:none; }
+    .settings-panel > summary::-webkit-details-marker { display:none; }
+    .settings-panel > summary::after { content:"＋"; float:right; color:var(--muted); }
+    .settings-panel[open] > summary::after { content:"－"; }
+    .settings-body { padding:0 14px 14px; }
+    .settings-block { padding:10px 0; border-top:1px solid rgba(255,255,255,.07); }
+    .settings-block h3 { margin:0 0 9px; font-size:12px; color:#dce7f5; }
+    .settings-select-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .settings-field { display:grid; gap:5px; color:var(--muted); font-size:11px; }
+    .settings-field select { min-height:38px; }
+    .palette-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+    .palette-item { display:flex; align-items:center; justify-content:space-between; gap:7px; padding:7px 8px; border:1px solid #2a3b53; border-radius:9px; background:#101a29; color:#dce7f5; font-size:11px; }
+    .palette-item input[type="color"] { width:38px; height:30px; padding:2px; border:1px solid #4a607d; border-radius:7px; background:#0d1421; cursor:pointer; }
+    .settings-note { margin:8px 0 0; color:#8fa2ba; font-size:10px; line-height:1.55; }
+    .settings-notice { min-height:16px; margin-top:7px; color:var(--good); font-size:10px; }
     .notice { min-height:17px; margin-top:8px; font-size:11px; color:var(--muted); }
     .notice.error { color:var(--danger); }
     footer { text-align:center; padding:22px 0 0; color:#70839c; font-size:10px; }
@@ -162,6 +178,7 @@
           "mobile-cube"
           "mobile-history"
           "mobile-controls"
+          "mobile-settings"
           "mobile-algorithm"
           "mobile-manager";
         gap: 4px;
@@ -174,9 +191,10 @@
       .layout > .panel:first-child > .algorithm-section { grid-area: mobile-algorithm; display: none; }
       .layout > .panel:nth-child(2) > .selection-section { grid-area: mobile-selector; }
       .layout > .panel:nth-child(2) > .controls { grid-area: mobile-controls; }
-      .layout > .panel:nth-child(2) > details:not(.extra-turns) { grid-area: mobile-manager; }
+      .layout > .panel:nth-child(2) > #settingsPanel { grid-area: mobile-settings; }
+      .layout > .panel:nth-child(2) > #managePanel { grid-area: mobile-manager; }
 
-      .panel-head, .cube-area, .history-section, .selection-section, .controls, .layout > .panel:nth-child(2) > details:not(.extra-turns) {
+      .panel-head, .cube-area, .history-section, .selection-section, .controls, .layout > .panel:nth-child(2) > #settingsPanel, .layout > .panel:nth-child(2) > #managePanel {
         background: linear-gradient(180deg, rgba(26,39,59,.98), rgba(19,29,45,.98));
         border-left: 1px solid var(--line);
         border-right: 1px solid var(--line);
@@ -251,14 +269,28 @@
       .bottom-actions .btn { min-height: 31px; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
       #resetButtonBottom { display: none; }
       .extra-turns { grid-area: extras; border: 1px solid #2a3b53; border-radius: 8px; background: #101a29; }
-      .extra-turns > summary { padding: 6px 8px; font-size: 9px; }
-      .extra-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 0 5px 6px; }
+      /* Extra turns remain permanently visible on phones; only desktop can collapse them. */
+      .extra-turns > summary { display:none; }
+      .extra-turns > .extra-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 5px 5px 6px; }
       .extra-grid .control-subhead { grid-column: 1/-1; padding: 2px 1px 0; font-size: 9px; }
       .extra-grid .face-card { padding: 4px; }
 
       .algorithm-section { display: none; }
-      .layout > .panel:nth-child(2) > details:not(.extra-turns) { margin-top: 2px; border: 1px solid var(--line); border-radius: 9px; }
-      .layout > .panel:nth-child(2) > details:not(.extra-turns) > summary { padding: 8px 10px; font-size: 10px; }
+      .layout > .panel:nth-child(2) > #settingsPanel,
+      .layout > .panel:nth-child(2) > #managePanel { margin-top: 2px; border: 1px solid var(--line); border-radius: 9px; }
+      .layout > .panel:nth-child(2) > #settingsPanel > summary,
+      .layout > .panel:nth-child(2) > #managePanel > summary { padding: 8px 10px; font-size: 10px; }
+      .settings-body { padding:0 9px 9px; }
+      .settings-block { padding:7px 0; }
+      .settings-block h3 { margin-bottom:6px; font-size:10px; }
+      .settings-select-grid { gap:6px; }
+      .settings-field { gap:3px; font-size:9px; }
+      .settings-field select { min-height:30px; padding:4px 6px; border-radius:7px; font-size:10px; }
+      .palette-grid { gap:5px; }
+      .palette-item { padding:4px 5px; font-size:9px; }
+      .palette-item input[type="color"] { width:30px; height:25px; }
+      .settings-note { font-size:9px; margin-top:5px; }
+
       footer { display: none; }
     }
 
@@ -393,7 +425,37 @@
             </div>
           </details>
         </div>
-        <details>
+        <details id="settingsPanel" class="settings-panel">
+          <summary>キューブ設定（初期向き・6色）</summary>
+          <div class="settings-body">
+            <div class="settings-block">
+              <h3>初期向き</h3>
+              <div class="settings-select-grid">
+                <label class="settings-field" for="upColorSelect">U面にする色
+                  <select id="upColorSelect"></select>
+                </label>
+                <label class="settings-field" for="frontColorSelect">F面にする色
+                  <select id="frontColorSelect"></select>
+                </label>
+              </div>
+              <p class="settings-note">U面とF面には隣り合う色を指定します。対面の色は選択できません。初期設定はU＝白、F＝緑です。</p>
+            </div>
+            <div class="settings-block">
+              <h3>6色のカスタマイズ</h3>
+              <div class="palette-grid">
+                <label class="palette-item" for="palette-white"><span>白系</span><input id="palette-white" type="color" data-palette-color="white" value="#f7f7f2" aria-label="白系の色"></label>
+                <label class="palette-item" for="palette-yellow"><span>黄系</span><input id="palette-yellow" type="color" data-palette-color="yellow" value="#ffd52a" aria-label="黄系の色"></label>
+                <label class="palette-item" for="palette-red"><span>赤系</span><input id="palette-red" type="color" data-palette-color="red" value="#d92f3a" aria-label="赤系の色"></label>
+                <label class="palette-item" for="palette-orange"><span>橙系</span><input id="palette-orange" type="color" data-palette-color="orange" value="#ff8a22" aria-label="橙系の色"></label>
+                <label class="palette-item" for="palette-green"><span>緑系</span><input id="palette-green" type="color" data-palette-color="green" value="#19a65b" aria-label="緑系の色"></label>
+                <label class="palette-item" for="palette-blue"><span>青系</span><input id="palette-blue" type="color" data-palette-color="blue" value="#2874d8" aria-label="青系の色"></label>
+              </div>
+              <p class="settings-note">6色はそれぞれ自由に変更できます。色の名前は識別用で、対面関係（白↔黄、赤↔橙、緑↔青）は維持されます。</p>
+            </div>
+            <div id="settingsNotice" class="settings-notice" aria-live="polite"></div>
+          </div>
+        </details>
+        <details id="managePanel">
           <summary>手順を追加・データを管理</summary>
           <div class="manage-body">
             <div class="form-grid">
