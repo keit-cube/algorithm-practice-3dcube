@@ -1,10 +1,10 @@
 {
   "name": "Cube Practice",
   "short_name": "Cube Practice",
-  "description": "2x2x2 / 3x3x3 algorithm training",
+  "description": "Offline 2x2x2 and 3x3x3 Rubik's Cube algorithm practice",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d1421",
+  "background_color": "#101827",
   "theme_color": "#101827"
 }

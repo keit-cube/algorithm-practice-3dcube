@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-canvas-v2";
+const CACHE_NAME = "cube-practice-offline-canvas-v3";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;

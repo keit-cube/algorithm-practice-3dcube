@@ -52,6 +52,11 @@
   let cameraY = -35;
   let resizeObserver = null;
   let pointerDrag = null;
+  let activeAnimation = null;
+  let moveQueue = [];
+  let animationFrameId = 0;
+  const TURN_DURATION_MS = 260;
+  const HALF_TURN_DURATION_MS = 360;
 
   function newId() {
     return globalThis.crypto?.randomUUID?.() || `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -145,9 +150,12 @@
     const face = base.endsWith("w") ? base[0].toUpperCase() : (isWide ? base.toUpperCase() : base);
     const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
     const allLayers = [...coords];
+    // Singmaster directions: a plain move is clockwise when looking
+    // directly at that face from outside the cube. With +x=right,
+    // +y=up and +z=front, U and D use the opposite signs from the old build.
     const faceSpecs = {
-      U: { axis: "y", layers: [1], quarter: 1 },
-      D: { axis: "y", layers: [-1], quarter: -1 },
+      U: { axis: "y", layers: [1], quarter: -1 },
+      D: { axis: "y", layers: [-1], quarter: 1 },
       R: { axis: "x", layers: [1], quarter: -1 },
       L: { axis: "x", layers: [-1], quarter: 1 },
       F: { axis: "z", layers: [1], quarter: -1 },
@@ -181,6 +189,23 @@
     if (axis === "x") return direction > 0 ? [x, -z, y] : [x, z, -y];
     if (axis === "y") return direction > 0 ? [z, y, -x] : [-z, y, x];
     return direction > 0 ? [-y, x, z] : [y, -x, z];
+  }
+
+  // Continuous equivalent of rotateVector(), used only while a face turn animates.
+  // Positive angles follow the same right-handed axis convention as rotateVector().
+  function rotateVectorContinuous(vector, axis, angle) {
+    const [x, y, z] = vector;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    if (axis === "x") return [x, y * c - z * s, y * s + z * c];
+    if (axis === "y") return [x * c + z * s, y, -x * s + z * c];
+    return [x * c - y * s, x * s + y * c, z];
+  }
+
+  function easeInOutCubic(value) {
+    return value < 0.5
+      ? 4 * value * value * value
+      : 1 - Math.pow(-2 * value + 2, 3) / 2;
   }
 
   function vectorKey(vector) {
@@ -328,9 +353,10 @@
   }
 
   function updateStatus(isSolved) {
-    status.classList.toggle("done", isSolved && Boolean(currentAlgorithm));
-    statusText.textContent = !currentAlgorithm ? "手順未選択" : (isSolved ? "完成！" : (userMoves.length ? "練習中" : "練習開始"));
-    successBanner.classList.toggle("show", isSolved && Boolean(currentAlgorithm));
+    const completed = isSolved && moveQueue.length === 0 && !activeAnimation;
+    status.classList.toggle("done", completed && Boolean(currentAlgorithm));
+    statusText.textContent = !currentAlgorithm ? "手順未選択" : (completed ? "完成！" : ((userMoves.length || activeAnimation || moveQueue.length) ? "練習中" : "練習開始"));
+    successBanner.classList.toggle("show", completed && Boolean(currentAlgorithm));
   }
 
   function renderHistory() {
@@ -440,17 +466,27 @@
       return [cssWidth * 0.5 + x * scale, cssHeight * 0.52 - y * scale, z];
     };
 
+    const animation = activeAnimation;
+    const animationAngle = animation ? animation.angle * animation.progress : 0;
+
     for (const cubie of state) {
+      const isTurning = Boolean(animation && animation.layers.includes(cubie[animation.axis]));
       const center = [cubie.x * centerSpacing, cubie.y * centerSpacing, cubie.z * centerSpacing];
       for (const [normalKey, color] of Object.entries(cubie.stickers)) {
         const geometry = FACE_GEOMETRY[normalKey];
         if (!geometry || !color) continue;
-        const cameraNormal = rotateForCamera(geometry.normal);
+        const worldNormal = isTurning
+          ? rotateVectorContinuous(geometry.normal, animation.axis, animationAngle)
+          : geometry.normal;
+        const cameraNormal = rotateForCamera(worldNormal);
         // Only draw outward-facing stickers. Hidden/internal faces are never drawn.
         if (cameraNormal[2] <= 0.015) continue;
         const worldPoints = geometry.corners.map(([a, b]) => {
           const local = geometry.point(a * tileHalf, b * tileHalf, half);
-          return [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
+          const worldPoint = [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
+          return isTurning
+            ? rotateVectorContinuous(worldPoint, animation.axis, animationAngle)
+            : worldPoint;
         });
         const projected = worldPoints.map(project);
         const averageDepth = projected.reduce((sum, point) => sum + point[2], 0) / projected.length;
@@ -490,6 +526,7 @@
   }
 
   function startSelectedAlgorithm() {
+    cancelMoveAnimations();
     const selected = algorithms.find((item) => item.id === select.value && item.puzzle === currentMode);
     currentAlgorithm = selected || null;
     userMoves = [];
@@ -525,6 +562,7 @@
   }
 
   function switchMode(mode) {
+    cancelMoveAnimations();
     currentMode = normalizePuzzle(mode);
     $("algorithmSearch").value = "";
     setModeUI();
@@ -533,13 +571,67 @@
     else startSelectedAlgorithm();
   }
 
+  function cancelMoveAnimations() {
+    if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    animationFrameId = 0;
+    activeAnimation = null;
+    moveQueue = [];
+  }
+
+  function startNextMoveAnimation() {
+    if (activeAnimation || moveQueue.length === 0) return;
+    const move = moveQueue.shift();
+    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
+    const base = move.replace(/(2|')$/, "");
+    const spec = getMoveSpec(base, currentMode);
+    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
+    const quarterTurns = suffix === "2" ? 2 : 1;
+
+    activeAnimation = {
+      move,
+      axis: spec.axis,
+      layers: [...spec.layers],
+      angle: direction * quarterTurns * Math.PI / 2,
+      progress: 0,
+      startedAt: performance.now(),
+      duration: suffix === "2" ? HALF_TURN_DURATION_MS : TURN_DURATION_MS
+    };
+    statusText.textContent = "回転中";
+    animationFrameId = requestAnimationFrame(animateMoveFrame);
+  }
+
+  function animateMoveFrame(timestamp) {
+    if (!activeAnimation) {
+      animationFrameId = 0;
+      return;
+    }
+    const rawProgress = Math.min(1, (timestamp - activeAnimation.startedAt) / activeAnimation.duration);
+    activeAnimation.progress = easeInOutCubic(rawProgress);
+    renderCube();
+
+    if (rawProgress < 1) {
+      animationFrameId = requestAnimationFrame(animateMoveFrame);
+      return;
+    }
+
+    const completedMove = activeAnimation.move;
+    activeAnimation = null;
+    animationFrameId = 0;
+    userMoves.push(completedMove);
+    updateAfterMove();
+    startNextMoveAnimation();
+  }
+
   function doMove(move) {
     if (!currentAlgorithm) return;
     try {
+      // Validate the requested move and all queued turns before adding it.
       const testState = buildCurrentState();
+      if (activeAnimation) applyMove(testState, activeAnimation.move, currentMode);
+      for (const queuedMove of moveQueue) applyMove(testState, queuedMove, currentMode);
       applyMove(testState, move, currentMode);
-      userMoves.push(move);
-      updateAfterMove();
+      moveQueue.push(move);
+      startNextMoveAnimation();
     } catch (error) {
       console.error(error);
       setNotice(`回転を適用できません：${error.message}`, true);
@@ -547,6 +639,7 @@
   }
 
   function resetPractice() {
+    cancelMoveAnimations();
     userMoves = [];
     renderCube();
     renderHistory();
@@ -554,7 +647,13 @@
   }
 
   function undoMove() {
-    if (!userMoves.length) return;
+    // If a turn is in progress, cancel it and any waiting turns first.
+    cancelMoveAnimations();
+    if (!userMoves.length) {
+      renderCube();
+      updateStatus(stateIsSolved(buildCurrentState()));
+      return;
+    }
     userMoves.pop();
     updateAfterMove();
   }
