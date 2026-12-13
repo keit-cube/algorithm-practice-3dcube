@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-v18-wide-turns-dw-prime-fix";
+const CACHE_NAME = "cube-practice-offline-v19-free-turns-face-cards";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;

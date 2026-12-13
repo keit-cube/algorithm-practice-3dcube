@@ -1295,6 +1295,7 @@
       currentAlgorithm = null;
       inverseSetupMoves = [];
       userMoves = [];
+      solvedBaseActive = false;
       renderCube();
       renderHistory();
       updateStatus(false);
@@ -1352,7 +1353,8 @@
   }
 
   function doMove(move) {
-    if (!currentAlgorithm) return;
+    // Manual turns are always available, including before any procedure is selected.
+    // With no active procedure, buildCurrentState() starts from the solved cube.
     try {
       // Validate the requested move and all queued turns before adding it.
       const testState = buildCurrentState();

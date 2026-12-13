@@ -214,10 +214,13 @@
     .extra-turns[open] > summary::after { content: "－"; }
     .extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 11px 11px; }
     .extra-grid .control-subhead { grid-column: 1 / -1; }
-    .wide-move-grid { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+    .wide-move-grid { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .wide-face-card { min-width:0; padding:7px; }
+    .wide-face-card .turns { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .wide-turn-btn { min-height:40px; font-weight:800; }
     @media (max-width:640px) {
       .wide-move-grid { gap:5px; }
+      .wide-face-card { padding:5px; }
       .wide-turn-btn { min-height:36px; font-size:11px; padding:5px 2px; }
     }
 
@@ -380,8 +383,10 @@
     .settings-mode-row .mode-btn { min-height:40px; }
     .combo-section { margin-top:10px; }
     .combo-heading { color:var(--muted); font-size:11px; font-weight:800; margin:0 0 6px 2px; }
-    .combo-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
-    .combo-btn { min-width:0; min-height:42px; padding:6px 4px; border:1px solid #405875; border-radius:8px; background:#20324a; color:#f2f7ff; font-size:12px; font-weight:750; line-height:1.25; cursor:pointer; }
+    .combo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+    .combo-face-card { min-width:0; padding:7px; }
+    .combo-pair-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+    .combo-btn { width:100%; min-width:0; min-height:42px; padding:6px 4px; border:1px solid #405875; border-radius:8px; background:#20324a; color:#f2f7ff; font-size:12px; font-weight:750; line-height:1.25; cursor:pointer; }
     .combo-btn:hover { background:#2c4a6c; border-color:#76bfff; }
     .combo-btn:focus-visible { outline:2px solid #8bd0ff; outline-offset:2px; }
 
@@ -441,7 +446,9 @@
       .history-section .success-banner { font-size:9px; padding:5px; overflow-wrap:anywhere; }
       .combo-section { grid-area:combos; margin-top:7px; }
       .controls { grid-template-areas:"title" "mainmoves" "combos" "undo" "extras"; }
-      .combo-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+      .combo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+      .combo-face-card { padding:5px; }
+      .combo-pair-buttons { gap:4px; }
       .combo-btn { min-height:44px; padding:4px 2px; font-size:10px; line-height:1.1; overflow-wrap:anywhere; }
       .combo-alg { font-size:8px; }
       .face-top { display:none; }
@@ -458,6 +465,7 @@
       #viewer { height:clamp(230px,42dvh,360px); min-height:230px; }
       .history-section { min-height:230px; }
       .combo-btn { font-size:9px; min-height:42px; }
+      .combo-pair-buttons { gap:3px; }
     }
 
     /* Clear disabled appearance for direct algorithm entry on desktop and mobile. */
@@ -775,14 +783,30 @@
           </div>
           <div class="combo-section" aria-label="連続回転">
             <div class="combo-grid">
-              <button class="combo-btn" type="button" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L′ U′ L U</span></button>
-              <button class="combo-btn" type="button" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U′ L′ U L</span></button>
-              <button class="combo-btn" type="button" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R′ U′</span></button>
-              <button class="combo-btn" type="button" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U′ R′</span></button>
-              <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F′ L′ F</span></button>
-              <button class="combo-btn" type="button" data-sequence="F' L F L"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F′ L F L</span></button>
-              <button class="combo-btn" type="button" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R′ F R F′</span></button>
-              <button class="combo-btn" type="button" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R′ F′ R</span></button>
+              <div class="face-card combo-face-card" aria-label="左セクシー系">
+                <div class="combo-pair-buttons">
+                  <button class="combo-btn" type="button" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L′ U′ L U</span></button>
+                  <button class="combo-btn" type="button" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U′ L′ U L</span></button>
+                </div>
+              </div>
+              <div class="face-card combo-face-card" aria-label="右セクシー系">
+                <div class="combo-pair-buttons">
+                  <button class="combo-btn" type="button" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R′ U′</span></button>
+                  <button class="combo-btn" type="button" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U′ R′</span></button>
+                </div>
+              </div>
+              <div class="face-card combo-face-card" aria-label="左スレッジ系">
+                <div class="combo-pair-buttons">
+                  <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F′ L′ F</span></button>
+                  <button class="combo-btn" type="button" data-sequence="F' L F L"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F′ L F L</span></button>
+                </div>
+              </div>
+              <div class="face-card combo-face-card" aria-label="右スレッジ系">
+                <div class="combo-pair-buttons">
+                  <button class="combo-btn" type="button" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R′ F R F′</span></button>
+                  <button class="combo-btn" type="button" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R′ F′ R</span></button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="bottom-actions">
@@ -804,14 +828,18 @@
 
               <div class="control-subhead">二層回転（3×3×3系モードのみ）</div>
               <div class="wide-move-grid">
-                <button class="turn-btn wide-turn-btn" data-move="Uw" data-wide-move="true">Uw</button>
-                <button class="turn-btn wide-turn-btn" data-move="Uw'" data-wide-move="true">Uw′</button>
-                <button class="turn-btn wide-turn-btn" data-move="Fw" data-wide-move="true">Fw</button>
-                <button class="turn-btn wide-turn-btn" data-move="Fw'" data-wide-move="true">Fw′</button>
-                <button class="turn-btn wide-turn-btn" data-move="Rw" data-wide-move="true">Rw</button>
-                <button class="turn-btn wide-turn-btn" data-move="Rw'" data-wide-move="true">Rw′</button>
-                <button class="turn-btn wide-turn-btn" data-move="Lw" data-wide-move="true">Lw</button>
-                <button class="turn-btn wide-turn-btn" data-move="Lw'" data-wide-move="true">Lw′</button>
+                <div class="face-card wide-face-card" aria-label="Fw系">
+                  <div class="turns"><button class="turn-btn wide-turn-btn" data-move="Fw" data-wide-move="true">Fw</button><button class="turn-btn wide-turn-btn" data-move="Fw'" data-wide-move="true">Fw′</button></div>
+                </div>
+                <div class="face-card wide-face-card" aria-label="Uw系">
+                  <div class="turns"><button class="turn-btn wide-turn-btn" data-move="Uw" data-wide-move="true">Uw</button><button class="turn-btn wide-turn-btn" data-move="Uw'" data-wide-move="true">Uw′</button></div>
+                </div>
+                <div class="face-card wide-face-card" aria-label="Lw系">
+                  <div class="turns"><button class="turn-btn wide-turn-btn" data-move="Lw" data-wide-move="true">Lw</button><button class="turn-btn wide-turn-btn" data-move="Lw'" data-wide-move="true">Lw′</button></div>
+                </div>
+                <div class="face-card wide-face-card" aria-label="Rw系">
+                  <div class="turns"><button class="turn-btn wide-turn-btn" data-move="Rw" data-wide-move="true">Rw</button><button class="turn-btn wide-turn-btn" data-move="Rw'" data-wide-move="true">Rw′</button></div>
+                </div>
               </div>
 
               <div class="control-subhead">中列回転（3×3×3系モードのみ）</div>

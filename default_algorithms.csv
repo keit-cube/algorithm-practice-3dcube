@@ -1,1 +1,58 @@
 name,category,algorithm,puzzle
+OLL 1,OLL,R U2 R2 F R F' U2 R' F R F',3x3x3
+OLL 2,OLL,F R U R' U' S R U R' U' Fw',3x3x3
+OLL 3,OLL,Rw' R2 U R' U Rw U2 Rw' U M',3x3x3
+OLL 4,OLL,Rw' R U' Rw U2 Rw' U' R U' R' M',3x3x3
+OLL 5,OLL,Rw' U2 R U R' U Rw,3x3x3
+OLL 6,OLL,Rw U2 R' U' R U' Rw',3x3x3
+OLL 7,OLL,Rw U R' U R U2 Rw',3x3x3
+OLL 8,OLL,Rw' U' R U' R' U2 Rw,3x3x3
+OLL 9,OLL,R U R' U' R' F R2 U R' U' F',3x3x3
+OLL 10,OLL,R U R' U R' F R F' R U2 R',3x3x3
+OLL 11,OLL,Rw' R2 U R' U R U2 R' U M',3x3x3
+OLL 12,OLL,M' R' U' R U' R' U2 R U' M,3x3x3
+OLL 13,OLL,F U R U' R2 F' R U R U' R',3x3x3
+OLL 14,OLL,R' F R U R' F' R F U' F',3x3x3
+OLL 15,OLL,Rw' U' Rw R' U' R U Rw' U Rw,3x3x3
+OLL 16,OLL,Rw U Rw' R U R' U' Rw U' Rw',3x3x3
+OLL 17,OLL,R U R' U R' F R F' U2 R' F R F',3x3x3
+OLL 18,OLL,y R U2 R2 F R F' U2 M' U R U' Rw',3x3x3
+OLL 19,OLL,M U R U R' U' M' R' F R F',3x3x3
+OLL 20,OLL,S R' U' R U R U R U' R' S',3x3x3
+OLL 21,OLL,R U R' U R U' R' U R U2 R',3x3x3
+OLL 22,OLL,R U2 R2 U' R2 U' R2 U2 R,3x3x3
+OLL 23,OLL,R2 D R' U2 R D' R' U2 R',3x3x3
+OLL 24,OLL,Rw U R' U' Rw' F R F',3x3x3
+OLL 25,OLL,F R' F' Rw U R U' Rw',3x3x3
+OLL 26,OLL,R' U' R U' R' U2 R,3x3x3
+OLL 27,OLL,R U R' U R U2 R',3x3x3
+OLL 28,OLL,Rw U R' U' M U R U' R',3x3x3
+OLL 29,OLL,Rw2 D' Rw U Rw' D Rw2 U' Rw' U' Rw,3x3x3
+OLL 30,OLL,y' Rw' D' Rw U' Rw' D Rw2 U' Rw' U Rw U Rw',3x3x3
+OLL 31,OLL,R' U' F U R U' R' F' R,3x3x3
+OLL 32,OLL,S R U R' U' R' F R Fw',3x3x3
+OLL 33,OLL,R U R' U' R' F R F',3x3x3
+OLL 34,OLL,y2 R U R2 U' R' F R U R U' F',3x3x3
+OLL 35,OLL,R U2 R2 F R F' R U2 R',3x3x3
+OLL 36,OLL,R' F' U' F2 U R U' R' F' R,3x3x3
+OLL 37,OLL,F R' F' R U R U' R',3x3x3
+OLL 38,OLL,R U R' U R U' R' U' R' F R F',3x3x3
+OLL 39,OLL,Fw' Rw U Rw' U' Rw' F Rw S,3x3x3
+OLL 40,OLL,R' F R U R' U' F' U R,3x3x3
+OLL 41,OLL,R U R' U R U2 R' F R U R' U' F',3x3x3
+OLL 42,OLL,R' U' R U' R' U2 R F R U R' U' F',3x3x3
+OLL 43,OLL,R' U' F' U F R,3x3x3
+OLL 44,OLL,Fw R U R' U' Fw',3x3x3
+OLL 45,OLL,F R U R' U' F',3x3x3
+OLL 46,OLL,R' U' R' F R F' U R,3x3x3
+OLL 47,OLL,F R' F' R U2 R U' R' U R U2 R',3x3x3
+OLL 48,OLL,F R U R' U' R U R' U' F',3x3x3
+OLL 49,OLL,Rw U' Rw2 U Rw2 U Rw2 U' Rw,3x3x3
+OLL 50,OLL,Rw' U Rw2 U' Rw2 U' Rw2 U Rw',3x3x3
+OLL 51,OLL,Fw R U R' U' R U R' U' Fw',3x3x3
+OLL 52,OLL,R' F' U' F U' R U R' U R,3x3x3
+OLL 53,OLL,Rw' U' R U' R' U R U' R' U2 Rw,3x3x3
+OLL 54,OLL,Rw U R' U R U' R' U R U2 Rw',3x3x3
+OLL 55,OLL,R' F U R U' R2 F' R2 U R' U' R,3x3x3
+OLL 56,OLL,Rw U Rw' U R U' R' U R U' R' Rw U' Rw',3x3x3
+OLL 57,OLL,R U R' U' M' U R U' Rw',3x3x3
