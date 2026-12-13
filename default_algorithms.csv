@@ -1,5 +1,4 @@
 name,category,algorithm,puzzle
-#F2L,,,
 F2L 1,F2L,R U' R',3x3x3
 F2L 2,F2L,F R' F' R,3x3x3
 F2L 3,F2L,F' U' F,3x3x3
@@ -41,7 +40,6 @@ F2L 38,F2L,R U' R' U' R U R' U2 R U' R',3x3x3
 F2L 39,F2L,R U' R' U R U2 R' U R U' R',3x3x3
 F2L 40,F2L,Rw U' Rw' U2 Rw U Rw' R U R',3x3x3
 F2L 41,F2L,R U' R' Rw U' Rw' U2 Rw U Rw',3x3x3
-#OLL,,,
 OLL 1,OLL,R U2 R2 F R F' U2 R' F R F',3x3x3
 OLL 2,OLL,F R U R' U' S R U R' U' Fw',3x3x3
 OLL 3,OLL,Rw' R2 U R' U Rw U2 Rw' U M',3x3x3
@@ -99,29 +97,27 @@ OLL 54,OLL,Rw U R' U R U' R' U R U2 Rw',3x3x3
 OLL 55,OLL,R' F U R U' R2 F' R2 U R' U' R,3x3x3
 OLL 56,OLL,Rw U Rw' U R U' R' U R U' R' Rw U' Rw',3x3x3
 OLL 57,OLL,R U R' U' M' U R U' Rw',3x3x3
-#PLL,,,
-Aa,PLL,x R' U R' D2 R U' R' D2 R2 x',3x3x3
-Ab,PLL,x R2 D2 R U R' D2 R U' R x',3x3x3
-E,PLL,x' R U' R' D R U R' D' R U R' D R U' R' D' x,3x3x3
-F,PLL,R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R,3x3x3
-Ga,PLL,R2 U R' U R' U' R U' R2 D U' R' U R D',3x3x3
-Gb,PLL,R' U' R U D' R2 U R' U R U' R U' R2 D,3x3x3
-Gc,PLL,R2 U' R U' R U R' U R2 D' U R U' R' D,3x3x3
-Gd,PLL,R U R' U' D R2 U' R U' R' U R' U R2 D',3x3x3
-H,PLL,M2 U M2 U2 M2 U M2,3x3x3
-Ja,PLL,Rw R2 F R F' R U2 Rw' U Rw U2 Rw',3x3x3
-Jb,PLL,R U R' F' R U R' U' R' F R2 U' R',3x3x3
-Na,PLL,R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R',3x3x3
-Nb,PLL,R' U R U' R' F' U' F R U R' F R' F' R U' R,3x3x3
-Ra,PLL,R U' R' U' R U R D R' U' R D' R' U2 R',3x3x3
-Rb,PLL,R' U2 R U2 R' F R U R' U' R' F' R2,3x3x3
-T,PLL,R U R' U' R' F R2 U' R' U' R U R' F',3x3x3
-Ua,PLL,M2 U M U2 M' U M2,3x3x3
-Ub,PLL,M2 U' M U2 M' U' M2,3x3x3
-V,PLL,R' U R U' R' Fw' U' R U2 R' U' R U' R' Fw R,3x3x3
-Y,PLL,F R U' R' U' R U R' F' R U R' U' R' F R F',3x3x3
-Z,PLL,M' U M2 U M2 U M' U2 M2,3x3x3
-#Edge,,,
+A-perm a,PLL,x R' U R' D2 R U' R' D2 R2 x',3x3x3
+A-perm b,PLL,x R2 D2 R U R' D2 R U' R x',3x3x3
+E-perm,PLL,x' R U' R' D R U R' D' R U R' D R U' R' D' x,3x3x3
+F-perm,PLL,R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R,3x3x3
+G-perm a,PLL,R2 U R' U R' U' R U' R2 D U' R' U R D',3x3x3
+G-perm b,PLL,R' U' R U D' R2 U R' U R U' R U' R2 D,3x3x3
+G-perm c,PLL,R2 U' R U' R U R' U R2 D' U R U' R' D,3x3x3
+G-perm d,PLL,R U R' U' D R2 U' R U' R' U R' U R2 D',3x3x3
+H-perm,PLL,M2 U M2 U2 M2 U M2,3x3x3
+J-perm a,PLL,Rw R2 F R F' R U2 Rw' U Rw U2 Rw',3x3x3
+J-perm b,PLL,R U R' F' R U R' U' R' F R2 U' R',3x3x3
+N-perm a,PLL,R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R',3x3x3
+N-perm b,PLL,R' U R U' R' F' U' F R U R' F R' F' R U' R,3x3x3
+R-perm a,PLL,R U' R' U' R U R D R' U' R D' R' U2 R',3x3x3
+R-perm b,PLL,R' U2 R U2 R' F R U R' U' R' F' R2,3x3x3
+T-perm,PLL,R U R' U' R' F R2 U' R' U' R U R' F',3x3x3
+U-perm a,PLL,M2 U M U2 M' U M2,3x3x3
+U-perm b,PLL,M2 U' M U2 M' U' M2,3x3x3
+V-perm,PLL,R' U R U' R' Fw' U' R U2 R' U' R U' R' Fw R,3x3x3
+Y-perm,PLL,F R U' R' U' R U R' F' R U R' U' R' F R F',3x3x3
+Z-perm,PLL,M' U M2 U M2 U M' U2 M2,3x3x3
 UF-RU-RF,エッジ,"S': [U, L E' L']",3x3x3 BLD
 UF-RU-RB,エッジ,"S': [U, L' E L]",3x3x3 BLD
 UF-RU-RD,エッジ,"R E' R' U' R: [E, R2]",3x3x3 BLD
@@ -561,7 +557,6 @@ UF-FD-UB,エッジ,"R' F': [E, R U R']",3x3x3 BLD
 UF-FD-BU,エッジ,"U': [S, R' F' R]",3x3x3 BLD
 UF-FD-BD,エッジ,U M' U' M U2 M U M' U,3x3x3 BLD
 UF-FD-DB,エッジ,"D': [Rw' D' Rw, S]",3x3x3 BLD
-#Corner,,,
 UFR-UBR-UFL,コーナー,"R F R': [R' D' R, U]",3x3x3 BLD
 UFR-UBR-FLU,コーナー,"R: [U2, R D R']",3x3x3 BLD
 UFR-UBR-LFU,コーナー,"R': [R' D' R, U']",3x3x3 BLD
@@ -940,7 +935,6 @@ UFR-LBU-LDF,コーナー,"U R': [U', R' D R]",3x3x3 BLD
 UFR-LBU-DBL,コーナー,"R: [R D' R', U]",3x3x3 BLD
 UFR-LBU-BDL,コーナー,"U D R': [U', R' D R]",3x3x3 BLD
 UFR-LBU-LBD,コーナー,"R D': [R D R', U]",3x3x3 BLD
-#Parity,,,
 UBR,パリティ,R U R' F' R U R' U' R' F R2 U' R' U',3x3x3 BLD
 BRU,パリティ,U R' F R U R' U' R' F' R2 U' R' U2 R U,3x3x3 BLD
 RBU,パリティ,U R' U R U' x' U L' U L U2 R U' R' U x,3x3x3 BLD
@@ -962,7 +956,6 @@ LBD,パリティ,R UD' R' F' R U R' U' R' F R2 U' R' U' R D R',3x3x3 BLD
 UBL,パリティ,Rw2' U' Rw2 U Rw2' D' Rw2 D Rw2' D' Rw2 U Rw2' D Rw2,3x3x3 BLD
 BLU,パリティ,U' L' U2 R U' R' U2 L R U' R' U2,3x3x3 BLD
 LBU,パリティ,U R' U' R U R' F' R U R' U' R' F R2 U2',3x3x3 BLD
-#2EO,,,
 UF-DF,2EO,R' F R S R' F2 R2 E R2 E' R S' R' F R,3x3x3 BLD
 UF-UB,2EO,U' S R' F' R S' R' F R U' M' U2 M,3x3x3 BLD
 UF-UR,2EO,R' E2 R2 E' R' U' R E R2 E2 R U,3x3x3 BLD
@@ -1029,7 +1022,6 @@ BL-DB,2EO,Rw' E2 R U R' E2 R2 E' R' U' R E R' M',3x3x3 BLD
 DR-DL,2EO,U' R2 S' R2 S U R F R' S' R F' R' S,3x3x3 BLD
 DR-DB,2EO,x' E2 L' U' L E2 L2 E L U L' E' L Rw,3x3x3 BLD
 DB-DL,2EO,x' E2 R U R' E2 R2 E' R' U' R E R' Lw',3x3x3 BLD
-#2CO,,,
 UFR(CW/CCW)-BUR,2CO,R' D R D' R' D R U R' D' R D R' D' R U',3x3x3 BLD
 UFR(CW/CCW)-RUB,2CO,U R' D R D' R' D R U' R' D' R D R' D' R,3x3x3 BLD
 UFR(CW/CCW)-FUL,2CO,R' D R D' R' D R U' R' D' R D R' D' R U,3x3x3 BLD
@@ -1086,7 +1078,6 @@ DBR(CW/CCW)-BDL,2CO,R' U R U' R' U R D' R' U' R U R' U' R D,3x3x3 BLD
 DBR(CW/CCW)-LDB,2CO,D' R' U R U' R' U R D R' U' R U R' U' R,3x3x3 BLD
 DFL(CW/CCW)-BDL,2CO,D2 R U' R' U R U' R' D' R U R' U' R U R' D',3x3x3 BLD
 DFL(CW/CCW)-LDB,2CO,D R U' R' U R U' R' D R U R' U' R U R' D2,3x3x3 BLD
-#3CO,,,
 UFR-BUR-FUL,3CO,U' R2' D' R U2 R' D R U R' F R U R U' R' F' R U2,3x3x3 BLD
 UFR-BUR-LUB,3CO,R2' D' R U2 R' D R U R' F R U R U' R' F' R U,3x3x3 BLD
 UFR-BUR-FDR,3CO,R' D' R U R' D R U'D' R' U R U' R' D R U R' U'D' R D,3x3x3 BLD
@@ -1129,63 +1120,60 @@ UFR-RDB-LDF,3CO,U' R2' D R U R' D' R U' R UD R U R' D2 R U' R' D,3x3x3 BLD
 UFR-RDB-BDL,3CO,UD' R U'D' R' D R U R' D' R D R' U'D' R U R' D R U' R' D,3x3x3 BLD
 UFR-FDL-LDB,3CO,UD2 R U' R' D' R U R' U' R UD R' D' R U' R' D R D' R' D',3x3x3 BLD
 UFR-LDF-BDL,3CO,UD R U' R' D R U R' U'D' R D R' D' R U R' D R U'D' R' D',3x3x3 BLD
-#LTCT(U-U),,,
-"LT:UBR, CT:BUL",LTCT,U R U R2' D' R U R' D R2 U2' R',3x3x3 BLD
-"LT:UBR, CT:LUB",LTCT,U' R D R' U' R D' R2' U R U' R' U' R U R' U' R,3x3x3 BLD
-"LT:UBR, CT:FUL",LTCT,U' D' R2 U R' U' R' U R3 U' D R' U R,3x3x3 BLD
-"LT:UBR, CT:LUF",LTCT,U R U R' U2 L U' R U L' U R',3x3x3 BLD
-"LT:BUR, CT:BUL",LTCT,U R' D' R U R' D R2 U R' U2 R U R' U',3x3x3 BLD
-"LT:BUR, CT:LUB",LTCT,R U2 R' U' R2 D R' U' R D' R2 U',3x3x3 BLD
-"LT:BUR, CT:FUL",LTCT,U2' R2' D' Rw U2 Rw' D R U2 R U',3x3x3 BLD
-"LT:BUR, CT:LUF",LTCT,U R U R' U' R U R2' D' R U2 R' D R2 U2' R' U,3x3x3 BLD
-"LT:RUB, CT:BUL",LTCT,R' D R' U R D' R' U R2 U' R2' U' R2 U',3x3x3 BLD
-"LT:RUB, CT:LUB",LTCT,U R U' R' U2 R U' R2' D' R U' R' D R U',3x3x3 BLD
-"LT:RUB, CT:FUL",LTCT,U' R' U L' U R2 U R2' U R2 U2' M',3x3x3 BLD
-"LT:RUB, CT:LUF",LTCT,R' U' R U D' R U' R U R U' R2' U D,3x3x3 BLD
-"LT:UBL, CT:BUR",LTCT,R2' D' R U R' D R U R U' R' U' R U',3x3x3 BLD
-"LT:UBL, CT:RUB",LTCT,R2 U R' D' R U R' D R' U' R2 U' R2' U',3x3x3 BLD
-"LT:UBL, CT:FUL",LTCT,U R' U' R U2 R D R' U' R D' R2 U R U' R' U R U,3x3x3 BLD
-"LT:UBL, CT:LUF",LTCT,R' D' R U' R' D R2 U2' R' U R U R' U2,3x3x3 BLD
-"LT:BUL, CT:BUR",LTCT,U R U' R' U2 R U' R' U2 R' D' R U R' D R U',3x3x3 BLD
-"LT:BUL, CT:RUB",LTCT,U R' U R U R' U' R' D' R U' R' D R2,3x3x3 BLD
-"LT:BUL, CT:FUL",LTCT,U' L' U' L U' R U' L' U R' U2' L,3x3x3 BLD
-"LT:BUL, CT:LUF",LTCT,U' R' U' R U R' U' R2 D R' U R D' R' U2 R' U R U',3x3x3 BLD
-"LT:LUB, CT:BUR",LTCT,R U R' U' R U R2' D' R U' R' D R U2 R U' R' U2,3x3x3 BLD
-"LT:LUB, CT:RUB",LTCT,U R' D' R U' R' D R U2 R U R' U2 R U R' U',3x3x3 BLD
-"LT:LUB, CT:FUL",LTCT,U2 R U' R' U' R U2' R2' D' R U R' D R,3x3x3 BLD
-"LT:LUB, CT:LUF",LTCT,U2' R' U2 L U' R U L' U R' U R U',3x3x3 BLD
-"LT:UFL, CT:BUR",LTCT,U R' F' R U R' U' R' F R2 U' R' U2 R U,3x3x3 BLD
-"LT:UFL, CT:RUB",LTCT,D R2' U' R U R U' R D' U R U' R' U,3x3x3 BLD
-"LT:UFL, CT:BUL",LTCT,R' D' R U R' D R2 U' R' U R U R' U' R U R' U,3x3x3 BLD
-"LT:UFL, CT:LUB",LTCT,U2 R' U' R2 D R' U' R D' R2' U2' R U,3x3x3 BLD
-"LT:FUL, CT:BUR",LTCT,U' R U R' U' R' U R3 U' D R' U R D' R,3x3x3 BLD
-"LT:FUL, CT:RUB",LTCT,U' Fw R' F' R U2 R U2' R' U2 S',3x3x3 BLD
-"LT:FUL, CT:BUL",LTCT,U R U R' U R2 D R' U' R D' R' U' R',3x3x3 BLD
-"LT:FUL, CT:LUB",LTCT,U' R U' R' U R U' R' U' R U R2' D' R U' R' D R,3x3x3 BLD
-"LT:LUF, CT:BUR",LTCT,U R U2' R' U' F' R U R' U' R' F R2 U' R',3x3x3 BLD
-"LT:LUF, CT:RUB",LTCT,U' R' U2 R U R2' F' R U R U' R' F R U',3x3x3 BLD
-"LT:LUF, CT:BUL",LTCT,U' R' U2 R U R2' D' R U R' D R2 U2',3x3x3 BLD
-"LT:LUF, CT:LUB",LTCT,R U R D R' U R D' R2' U' R U' R' U',3x3x3 BLD
-#LTCT(U-D),,,
-"LT:UBR, CT:CW (DBL)",LTCT,R D' R' U2 R' U' R2 D Rw' U2 M',3x3x3 BLD
-"LT:UBR, CT:CCW (DBR)",LTCT,U2 R' U' R2 D Rw' U2 M' U' R D' R' U,3x3x3 BLD
-"LT:BUR, CT:CW (DFR)",LTCT,U2 R U R' U' R' D' R U' R' D R2 U R' U',3x3x3 BLD
-"LT:BUR, CT:CCW (DBR)",LTCT,R B2 R' D Rw B2 Rw D R2' D',3x3x3 BLD
-"LT:RUB, CT:CW (DBR)",LTCT,U' R D R' U M U2 Rw D' R2' U R U2,3x3x3 BLD
-"LT:RUB, CT:CCW (DFR)",LTCT,U R U' R2' D' R U R' D R U R U' R' U2,3x3x3 BLD
-"LT:UBL, CT:CW (DFR)",LTCT,U' R U2' R' U R2 D R' U R D' R2 U2',3x3x3 BLD
-"LT:UBL, CT:CCW (DBR)",LTCT,R' U2' R U' R' U' R2 D R' U' R D' R',3x3x3 BLD
-"LT:BUL, CT:CW (DBR)",LTCT,U R2' D' R U R' D R2 U R' U2 R,3x3x3 BLD
-"LT:BUL, CT:CCW (DBR)",LTCT,U R' U' R U2 R' U' R2 D R' U' R D' R' U',3x3x3 BLD
-"LT:LUB, CT:CW (DFR)",LTCT,U2 R U R' U2 R2 D R' U R D' R2' U',3x3x3 BLD
-"LT:LUB, CT:CCW (DFR)",LTCT,U2 R2 D R' U' R D' R2' U' R U2 R' U,3x3x3 BLD
-"LT:UFL, CT:CW (DFR)",LTCT,U R U R2' D' Rw U2 M U R' D R,3x3x3 BLD
-"LT:UFL, CT:CCW (DBR)",LTCT,U R2' U R U2 R D Rw' U2 Rw U' D',3x3x3 BLD
-"LT:FUL, CT:CW (DBR)",LTCT,U2 R' U R2 D R' U' R D' R' U' R' U R U',3x3x3 BLD
-"LT:FUL, CT:CCW (DFL)",LTCT,R' D' R U' M' U2 Rw' D R2 U' R' U',3x3x3 BLD
-"LT:LUF, CT:CW (DBL)",LTCT,U Rw' U2 Rw D' R' U2 R' U' R2 U' D,3x3x3 BLD
-"LT:LUF, CT:CCW (DBR)",LTCT,U R' U' R U R D R' U R D' R2' U' R U2,3x3x3 BLD
-#CLL,,,
+"LT:UBR, CT:BUL",LTCT(U-U),U R U R2' D' R U R' D R2 U2' R',3x3x3 BLD
+"LT:UBR, CT:LUB",LTCT(U-U),U' R D R' U' R D' R2' U R U' R' U' R U R' U' R,3x3x3 BLD
+"LT:UBR, CT:FUL",LTCT(U-U),U' D' R2 U R' U' R' U R3 U' D R' U R,3x3x3 BLD
+"LT:UBR, CT:LUF",LTCT(U-U),U R U R' U2 L U' R U L' U R',3x3x3 BLD
+"LT:BUR, CT:BUL",LTCT(U-U),U R' D' R U R' D R2 U R' U2 R U R' U',3x3x3 BLD
+"LT:BUR, CT:LUB",LTCT(U-U),R U2 R' U' R2 D R' U' R D' R2 U',3x3x3 BLD
+"LT:BUR, CT:FUL",LTCT(U-U),U2' R2' D' Rw U2 Rw' D R U2 R U',3x3x3 BLD
+"LT:BUR, CT:LUF",LTCT(U-U),U R U R' U' R U R2' D' R U2 R' D R2 U2' R' U,3x3x3 BLD
+"LT:RUB, CT:BUL",LTCT(U-U),R' D R' U R D' R' U R2 U' R2' U' R2 U',3x3x3 BLD
+"LT:RUB, CT:LUB",LTCT(U-U),U R U' R' U2 R U' R2' D' R U' R' D R U',3x3x3 BLD
+"LT:RUB, CT:FUL",LTCT(U-U),U' R' U L' U R2 U R2' U R2 U2' M',3x3x3 BLD
+"LT:RUB, CT:LUF",LTCT(U-U),R' U' R U D' R U' R U R U' R2' U D,3x3x3 BLD
+"LT:UBL, CT:BUR",LTCT(U-U),R2' D' R U R' D R U R U' R' U' R U',3x3x3 BLD
+"LT:UBL, CT:RUB",LTCT(U-U),R2 U R' D' R U R' D R' U' R2 U' R2' U',3x3x3 BLD
+"LT:UBL, CT:FUL",LTCT(U-U),U R' U' R U2 R D R' U' R D' R2 U R U' R' U R U,3x3x3 BLD
+"LT:UBL, CT:LUF",LTCT(U-U),R' D' R U' R' D R2 U2' R' U R U R' U2,3x3x3 BLD
+"LT:BUL, CT:BUR",LTCT(U-U),U R U' R' U2 R U' R' U2 R' D' R U R' D R U',3x3x3 BLD
+"LT:BUL, CT:RUB",LTCT(U-U),U R' U R U R' U' R' D' R U' R' D R2,3x3x3 BLD
+"LT:BUL, CT:FUL",LTCT(U-U),U' L' U' L U' R U' L' U R' U2' L,3x3x3 BLD
+"LT:BUL, CT:LUF",LTCT(U-U),U' R' U' R U R' U' R2 D R' U R D' R' U2 R' U R U',3x3x3 BLD
+"LT:LUB, CT:BUR",LTCT(U-U),R U R' U' R U R2' D' R U' R' D R U2 R U' R' U2,3x3x3 BLD
+"LT:LUB, CT:RUB",LTCT(U-U),U R' D' R U' R' D R U2 R U R' U2 R U R' U',3x3x3 BLD
+"LT:LUB, CT:FUL",LTCT(U-U),U2 R U' R' U' R U2' R2' D' R U R' D R,3x3x3 BLD
+"LT:LUB, CT:LUF",LTCT(U-U),U2' R' U2 L U' R U L' U R' U R U',3x3x3 BLD
+"LT:UFL, CT:BUR",LTCT(U-U),U R' F' R U R' U' R' F R2 U' R' U2 R U,3x3x3 BLD
+"LT:UFL, CT:RUB",LTCT(U-U),D R2' U' R U R U' R D' U R U' R' U,3x3x3 BLD
+"LT:UFL, CT:BUL",LTCT(U-U),R' D' R U R' D R2 U' R' U R U R' U' R U R' U,3x3x3 BLD
+"LT:UFL, CT:LUB",LTCT(U-U),U2 R' U' R2 D R' U' R D' R2' U2' R U,3x3x3 BLD
+"LT:FUL, CT:BUR",LTCT(U-U),U' R U R' U' R' U R3 U' D R' U R D' R,3x3x3 BLD
+"LT:FUL, CT:RUB",LTCT(U-U),U' Fw R' F' R U2 R U2' R' U2 S',3x3x3 BLD
+"LT:FUL, CT:BUL",LTCT(U-U),U R U R' U R2 D R' U' R D' R' U' R',3x3x3 BLD
+"LT:FUL, CT:LUB",LTCT(U-U),U' R U' R' U R U' R' U' R U R2' D' R U' R' D R,3x3x3 BLD
+"LT:LUF, CT:BUR",LTCT(U-U),U R U2' R' U' F' R U R' U' R' F R2 U' R',3x3x3 BLD
+"LT:LUF, CT:RUB",LTCT(U-U),U' R' U2 R U R2' F' R U R U' R' F R U',3x3x3 BLD
+"LT:LUF, CT:BUL",LTCT(U-U),U' R' U2 R U R2' D' R U R' D R2 U2',3x3x3 BLD
+"LT:LUF, CT:LUB",LTCT(U-U),R U R D R' U R D' R2' U' R U' R' U',3x3x3 BLD
+"LT:UBR, CT:CW (DBL)",LTCT(U-D),R D' R' U2 R' U' R2 D Rw' U2 M',3x3x3 BLD
+"LT:UBR, CT:CCW (DBR)",LTCT(U-D),U2 R' U' R2 D Rw' U2 M' U' R D' R' U,3x3x3 BLD
+"LT:BUR, CT:CW (DFR)",LTCT(U-D),U2 R U R' U' R' D' R U' R' D R2 U R' U',3x3x3 BLD
+"LT:BUR, CT:CCW (DBR)",LTCT(U-D),R B2 R' D Rw B2 Rw D R2' D',3x3x3 BLD
+"LT:RUB, CT:CW (DBR)",LTCT(U-D),U' R D R' U M U2 Rw D' R2' U R U2,3x3x3 BLD
+"LT:RUB, CT:CCW (DFR)",LTCT(U-D),U R U' R2' D' R U R' D R U R U' R' U2,3x3x3 BLD
+"LT:UBL, CT:CW (DFR)",LTCT(U-D),U' R U2' R' U R2 D R' U R D' R2 U2',3x3x3 BLD
+"LT:UBL, CT:CCW (DBR)",LTCT(U-D),R' U2' R U' R' U' R2 D R' U' R D' R',3x3x3 BLD
+"LT:BUL, CT:CW (DBR)",LTCT(U-D),U R2' D' R U R' D R2 U R' U2 R,3x3x3 BLD
+"LT:BUL, CT:CCW (DBR)",LTCT(U-D),U R' U' R U2 R' U' R2 D R' U' R D' R' U',3x3x3 BLD
+"LT:LUB, CT:CW (DFR)",LTCT(U-D),U2 R U R' U2 R2 D R' U R D' R2' U',3x3x3 BLD
+"LT:LUB, CT:CCW (DFR)",LTCT(U-D),U2 R2 D R' U' R D' R2' U' R U2 R' U,3x3x3 BLD
+"LT:UFL, CT:CW (DFR)",LTCT(U-D),U R U R2' D' Rw U2 M U R' D R,3x3x3 BLD
+"LT:UFL, CT:CCW (DBR)",LTCT(U-D),U R2' U R U2 R D Rw' U2 Rw U' D',3x3x3 BLD
+"LT:FUL, CT:CW (DBR)",LTCT(U-D),U2 R' U R2 D R' U' R D' R' U' R' U R U',3x3x3 BLD
+"LT:FUL, CT:CCW (DFL)",LTCT(U-D),R' D' R U' M' U2 Rw' D R2 U' R' U',3x3x3 BLD
+"LT:LUF, CT:CW (DBL)",LTCT(U-D),U Rw' U2 Rw D' R' U2 R' U' R2 U' D,3x3x3 BLD
+"LT:LUF, CT:CCW (DBR)",LTCT(U-D),U R' U' R U R D R' U R D' R2' U' R U2,3x3x3 BLD
 H 1,CLL,R2 U2' R' U2 R2',2x2x2
 H 2,CLL,R U' R' F R' F' R2 U' R' F R' F' R,2x2x2
 H 3,CLL,F R2 U' R2 U' R2 U R2 F',2x2x2
@@ -1226,7 +1214,6 @@ AntiSune 3,CLL,R U2' R' U2 R' F R F',2x2x2
 AntiSune 4,CLL,R U R2' F' R F R U' R2' F R,2x2x2
 AntiSune 5,CLL,R' F R F' R U R',2x2x2
 AntiSune 6,CLL,F' R U R' U2 R' F2 R,2x2x2
-#EG-1,,,
 H 1,EG-1,R' F R2 U' R' F R U R' F',2x2x2
 H 2,EG-1,F' U R U' R2' F2 R U' F,2x2x2
 H 3,EG-1,R U R' F' R U R' U' R U R',2x2x2
@@ -1267,7 +1254,6 @@ AntiSune 3,EG-1,R U' R2' F R U' R' F R F',2x2x2
 AntiSune 4,EG-1,L' U L U' L' U L U' F' L' U L,2x2x2
 AntiSune 5,EG-1,F R U' R2' F' R U F' R U R',2x2x2
 AntiSune 6,EG-1,F' R U R' U' R U R2' F' R,2x2x2
-#EG-2,,,
 H 1,EG-2,R2 F U2 F2 R2 F' R2,2x2x2
 H 2,EG-2,R2 B2 U2 R' U2 R2,2x2x2
 H 3,EG-2,R U2 B2 R' U R U' B R',2x2x2
