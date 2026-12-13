@@ -598,14 +598,14 @@
     }
 
     if (!force && previousMeta?.loaded) {
-      updateDefaultCsvStatus(`GitHub初期CSV：${Number(previousMeta.count || 0).toLocaleString("ja-JP")}件を読み込み済み。最終読込：${previousMeta.loadedAt || "記録なし"}`);
+      updateDefaultCsvStatus(`初期CSV：${Number(previousMeta.count || 0).toLocaleString("ja-JP")}件を読み込み済み。最終読込：${previousMeta.loadedAt || "記録なし"}`);
       return { skipped: true, count: previousMeta.count || 0 };
     }
 
     const reloadButton = $("reloadDefaultCsvButton");
     if (reloadButton) {
       reloadButton.disabled = true;
-      reloadButton.textContent = "GitHub CSVを読み込み中…";
+      reloadButton.textContent = "初期CSVを読み込み中…";
     }
     updateDefaultCsvStatus("GitHub上の default_algorithms.csv を読み込んでいます…");
 
@@ -686,7 +686,7 @@
 
       const errorText = errors.length ? `、不正 ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
       const duplicateText = meta.duplicates ? `、重複 ${meta.duplicates}件を除外` : "";
-      updateDefaultCsvStatus(`GitHub初期CSV：${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録${duplicateText}${errorText}。読込：${loadedAt}`, errors.length > 0);
+      updateDefaultCsvStatus(`初期CSV：${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録${duplicateText}${errorText}。読込：${loadedAt}`, errors.length > 0);
       if (force) setNotice(`GitHubの初期CSVから${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録しました。${duplicateText}${errorText}`, errors.length > 0);
       return { count: uniqueDefaults.length, errors: errors.length, duplicates: meta.duplicates };
     } catch (error) {
@@ -697,7 +697,7 @@
     } finally {
       if (reloadButton) {
         reloadButton.disabled = false;
-        reloadButton.textContent = "GitHubの初期CSVを再読み込み";
+        reloadButton.textContent = "初期CSVを再読み込み";
       }
     }
   }
@@ -1084,7 +1084,7 @@
     for (const move of userMoves) {
       const chip = document.createElement("span");
       chip.className = "move-chip";
-      chip.textContent = move.replace(/'/g, "′");
+      chip.textContent = move.replace(/'/g, "'");
       moveList.appendChild(chip);
     }
     // Keep the newest move visible while older moves remain scrollable above.
