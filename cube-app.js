@@ -6,7 +6,6 @@
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
   const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
   const PRACTICE_SELECTION_STORAGE_KEY = "cube-practice-selected-algorithms-v1";
-  const DELETED_DEFAULT_ALGORITHMS_STORAGE_KEY = "cube-practice-deleted-default-algorithms-v1";
   // Palette slots retain their familiar names, but every displayed color can be customized.
   // Opposite pairs remain fixed: white/yellow, red/orange, green/blue.
   const COLOR_DEFINITIONS = {
@@ -42,16 +41,6 @@
   const FACE_CLASSES = {
     "+z": "front", "-z": "back", "+x": "right", "-x": "left", "+y": "up", "-y": "down"
   };
-  const DEFAULT_ALGORITHMS = [
-    { id: "sample-333-basic", puzzle: "3x3x3", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
-    { id: "sample-333-sune", puzzle: "3x3x3", name: "Sune", category: "OLL", algorithm: "R U R' U R U2 R'" },
-    { id: "sample-333-oll-cross", puzzle: "3x3x3", name: "OLL：クロス", category: "OLL", algorithm: "F R U R' U' F'" },
-    { id: "sample-333-bld-setup", puzzle: "3x3x3-bld", name: "BLD：基本例", category: "BLD", algorithm: "U' R' E R U R E' R" },
-    { id: "sample-222-basic", puzzle: "2x2x2", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
-    { id: "sample-222-sune", puzzle: "2x2x2", name: "Sune", category: "OLL相当", algorithm: "R U R' U R U2 R'" },
-    { id: "sample-222-twist", puzzle: "2x2x2", name: "2×2練習手順", category: "基本", algorithm: "R U2 R' U' R U' R'" }
-  ];
-
   const $ = (id) => document.getElementById(id);
   const select = $("algorithmSelect");
   const viewer = $("viewer");
@@ -64,7 +53,6 @@
   const manageNotice = $("manageNotice");
 
   let algorithms = [];
-  let deletedDefaultAlgorithmIds = new Set();
   let deleteAlgorithmSelection = new Set();
   let practiceSelections = { "3x3x3": new Set(), "3x3x3-bld": new Set(), "2x2x2": new Set() };
   let currentAlgorithm = null;
@@ -269,6 +257,45 @@
     if (puzzle === "2x2x2") return "2×2×2";
     if (puzzle === "3x3x3-bld") return "3×3×3 BLD";
     return "3×3×3";
+  }
+
+  function normalizeAlgorithmSource(source) {
+    return String(source ?? "").trim().replace(/\s+/g, " ");
+  }
+
+  function formatAlgorithmForDisplay(item) {
+    const commutator = item?.commutator;
+    if (commutator && typeof commutator === "object" &&
+        typeof commutator.operationA === "string" && typeof commutator.operationB === "string") {
+      const setup = normalizeAlgorithmSource(commutator.setup);
+      const operationA = normalizeAlgorithmSource(commutator.operationA);
+      const operationB = normalizeAlgorithmSource(commutator.operationB);
+      if (operationA && operationB) {
+        return `${setup ? `${setup}: ` : ""}[${operationA}, ${operationB}]`;
+      }
+    }
+    return String(item?.algorithm ?? "");
+  }
+
+  function normalizeCommutatorMetadata(rawCommutator, normalizedMoves, puzzle) {
+    if (rawCommutator == null) return null;
+    if (!rawCommutator || typeof rawCommutator !== "object" || Array.isArray(rawCommutator)) {
+      throw new Error("コミュテーター情報の形式が正しくありません。");
+    }
+    const setup = normalizeAlgorithmSource(rawCommutator.setup);
+    const operationA = normalizeAlgorithmSource(rawCommutator.operationA);
+    const operationB = normalizeAlgorithmSource(rawCommutator.operationB);
+    if (!operationA || !operationB) throw new Error("コミュテーター情報の操作A・操作Bが不足しています。");
+    const setupMoves = setup ? parseAlgorithm(setup) : [];
+    const aMoves = parseAlgorithm(operationA);
+    const bMoves = parseAlgorithm(operationB);
+    const expanded = [...setupMoves, ...aMoves, ...bMoves, ...invertMoves(aMoves), ...invertMoves(bMoves), ...invertMoves(setupMoves)];
+    const expandedState = makeSolvedState(puzzle);
+    for (const move of expanded) applyMove(expandedState, move, puzzle);
+    if (expanded.join(" ") !== normalizedMoves.join(" ")) {
+      throw new Error("コミュテーター情報と展開済み手順が一致しません。");
+    }
+    return { setup, operationA, operationB };
   }
 
   function skipWhitespace(input, index) {
@@ -486,28 +513,16 @@
     return newId();
   }
 
-  function readDeletedDefaultAlgorithmIds() {
-    try {
-      const raw = localStorage.getItem(DELETED_DEFAULT_ALGORITHMS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
-    } catch (error) {
-      console.warn("削除済みサンプル手順の状態を読み込めませんでした", error);
-      return new Set();
-    }
-  }
-
-  function saveDeletedDefaultAlgorithmIds() {
-    localStorage.setItem(DELETED_DEFAULT_ALGORITHMS_STORAGE_KEY, JSON.stringify([...deletedDefaultAlgorithmIds]));
-  }
-
   function readSavedAlgorithms() {
     try {
       let raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) raw = localStorage.getItem(LEGACY_STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(parsed)) return [];
-      return parsed.map((item, index) => ({
+      // Older versions shipped preloaded sample algorithms with sample-* IDs.
+      // Ignore those entries so every procedure is now explicitly imported from CSV/JSON or added by the user.
+      const userItems = parsed.filter((item) => item && !String(item.id || "").startsWith("sample-"));
+      return userItems.map((item, index) => ({
         ...item,
         id: item.id || `migrated-${index}-${newIdForSaved()}`,
         puzzle: normalizePuzzle(item.puzzle ?? item.mode, "3x3x3")
@@ -546,10 +561,8 @@
 
     for (const mode of ["3x3x3", "3x3x3-bld", "2x2x2"]) {
       const validIds = new Set(algorithms.filter((item) => item.puzzle === mode).map((item) => item.id));
-      // Existing saved selections predate BLD; preselect the new BLD example once.
-      const source = saved && Array.isArray(saved[mode])
-        ? saved[mode]
-        : ((!saved || mode === "3x3x3-bld") ? [...validIds].slice(0, 1) : []);
+      // No built-in procedures are selected by default. Only restore explicit saved selections.
+      const source = saved && Array.isArray(saved[mode]) ? saved[mode] : [];
       practiceSelections[mode] = new Set(source.filter((id) => validIds.has(id)));
     }
     savePracticeSelections();
@@ -574,7 +587,7 @@
     return algorithms.filter((item) => {
       if (item.puzzle !== currentMode) return false;
       if (!query) return true;
-      return [item.name, item.category, item.algorithm].some((value) => String(value || "").toLocaleLowerCase().includes(query));
+      return [item.name, item.category, item.algorithm, formatAlgorithmForDisplay(item)].some((value) => String(value || "").toLocaleLowerCase().includes(query));
     });
   }
 
@@ -623,7 +636,7 @@
       meta.textContent = `${item.category || "その他"} · ${puzzleLabel(item.puzzle)}`;
       const alg = document.createElement("span");
       alg.className = "practice-item-alg";
-      alg.textContent = item.algorithm;
+      alg.textContent = formatAlgorithmForDisplay(item);
       content.append(name, meta, alg);
       label.append(checkbox, content);
       list.appendChild(label);
@@ -643,7 +656,7 @@
   function getDeleteDialogItems() {
     const query = ($("deleteAlgorithmSearch")?.value || "").trim().toLocaleLowerCase();
     return algorithms.filter((item) => !query ||
-      [item.name, item.category, item.algorithm, puzzleLabel(item.puzzle)]
+      [item.name, item.category, item.algorithm, formatAlgorithmForDisplay(item), puzzleLabel(item.puzzle)]
         .some((value) => String(value || "").toLocaleLowerCase().includes(query)));
   }
 
@@ -678,7 +691,7 @@
       meta.textContent = `${puzzleLabel(item.puzzle)} · ${item.category || "その他"}`;
       const algorithm = document.createElement("span");
       algorithm.className = "delete-algorithm-code";
-      algorithm.textContent = item.algorithm;
+      algorithm.textContent = formatAlgorithmForDisplay(item);
       content.append(name, meta, algorithm);
       label.append(checkbox, content);
       list.appendChild(label);
@@ -715,20 +728,15 @@
     if (!window.confirm(`選択した${targets.length}件の手順を削除します。\n${preview}${suffix}\n\n削除した手順はこのブラウザから再登録しない限り復元できません。続けますか？`)) return;
 
     const previousAlgorithms = algorithms;
-    const previousDeletedDefaults = new Set(deletedDefaultAlgorithmIds);
     const previousSelections = Object.fromEntries(Object.entries(practiceSelections).map(([mode, set]) => [mode, new Set(set)]));
     const deletedCurrent = Boolean(currentAlgorithm && ids.has(currentAlgorithm.id));
 
     try {
       algorithms = algorithms.filter((item) => !ids.has(item.id));
-      for (const item of targets) {
-        if (String(item.id).startsWith("sample-")) deletedDefaultAlgorithmIds.add(item.id);
-      }
       for (const selected of Object.values(practiceSelections)) {
         for (const id of ids) selected.delete(id);
       }
       saveCustomAlgorithms();
-      saveDeletedDefaultAlgorithmIds();
       savePracticeSelections();
 
       if (deletedCurrent) {
@@ -761,12 +769,10 @@
       $("manageNotice").classList.remove("error");
     } catch (error) {
       algorithms = previousAlgorithms;
-      deletedDefaultAlgorithmIds = previousDeletedDefaults;
       practiceSelections = previousSelections;
       try {
         saveCustomAlgorithms();
-        saveDeletedDefaultAlgorithmIds();
-        savePracticeSelections();
+          savePracticeSelections();
       } catch (restoreError) {
         console.error("削除処理のロールバックに失敗しました", restoreError);
       }
@@ -846,7 +852,7 @@
     userMoves = [];
     solvedBaseActive = false;
     $("algorithmName").textContent = currentAlgorithm.name;
-    $("algorithmText").textContent = currentAlgorithm.algorithm;
+    $("algorithmText").textContent = formatAlgorithmForDisplay(currentAlgorithm);
     renderCube();
     renderHistory();
     updateStatus(stateIsSolved(buildCurrentState()));
@@ -1098,7 +1104,7 @@
       // Build once now to catch any unsupported inverse move as well.
       buildCurrentState();
       $("algorithmName").textContent = `${selected.name} · ${selected.category || "その他"}`;
-      $("algorithmText").textContent = selected.algorithm;
+      $("algorithmText").textContent = formatAlgorithmForDisplay(selected);
       renderCube();
       renderHistory();
       updateStatus(false);
@@ -1228,19 +1234,31 @@
     updateAfterMove();
   }
 
-  function getMovesForAlgorithmRegistration() {
-    if (!$("commutatorMode").checked) return parseAlgorithm($("newAlgorithm").value.trim());
-    const setupText = $("newSetup").value.trim();
-    const operationAText = $("newOperationA").value.trim();
-    const operationBText = $("newOperationB").value.trim();
-    if (!operationAText || !operationBText) {
+  function getCommutatorDefinitionForRegistration() {
+    if (!$("commutatorMode").checked) return null;
+    const setup = normalizeAlgorithmSource($("newSetup").value);
+    const operationA = normalizeAlgorithmSource($("newOperationA").value);
+    const operationB = normalizeAlgorithmSource($("newOperationB").value);
+    if (!operationA || !operationB) {
       throw new Error("操作Aと操作Bを入力してください。セットアップは空欄でも登録できます。");
     }
-    // An empty setup is the identity sequence: A + B + A^-1 + B^-1.
-    const setup = setupText ? parseAlgorithm(setupText) : [];
-    const operationA = parseAlgorithm(operationAText);
-    const operationB = parseAlgorithm(operationBText);
+    // Validate now so invalid source is rejected before saving metadata.
+    if (setup) parseAlgorithm(setup);
+    parseAlgorithm(operationA);
+    parseAlgorithm(operationB);
+    return { setup, operationA, operationB };
+  }
+
+  function expandCommutatorDefinition(commutator) {
+    const setup = commutator.setup ? parseAlgorithm(commutator.setup) : [];
+    const operationA = parseAlgorithm(commutator.operationA);
+    const operationB = parseAlgorithm(commutator.operationB);
     return [...setup, ...operationA, ...operationB, ...invertMoves(operationA), ...invertMoves(operationB), ...invertMoves(setup)];
+  }
+
+  function getMovesForAlgorithmRegistration(commutator = null) {
+    if (!$("commutatorMode").checked) return parseAlgorithm($("newAlgorithm").value.trim());
+    return expandCommutatorDefinition(commutator || getCommutatorDefinitionForRegistration());
   }
 
   function updateCommutatorFormState() {
@@ -1259,11 +1277,15 @@
       return;
     }
     try {
-      const moves = getMovesForAlgorithmRegistration();
+      const commutator = getCommutatorDefinitionForRegistration();
+      const moves = getMovesForAlgorithmRegistration(commutator);
       const testState = makeSolvedState(puzzle);
       for (const move of moves) applyMove(testState, move, puzzle);
       const normalized = moves.join(" ");
-      const item = { id: `custom-${newId()}`, puzzle, name, category, algorithm: normalized };
+      const item = {
+        id: `custom-${newId()}`, puzzle, name, category, algorithm: normalized,
+        ...(commutator ? { commutator } : {})
+      };
       algorithms.push(item);
       saveCustomAlgorithms();
       practiceSelections[puzzle].add(item.id);
@@ -1289,8 +1311,8 @@
   }
 
   function exportAlgorithms() {
-    const customAndSamples = algorithms.map(({ id, ...item }) => item);
-    const blob = new Blob([JSON.stringify(customAndSamples, null, 2)], { type: "application/json;charset=utf-8" });
+    const exportedAlgorithms = algorithms.map(({ id, ...item }) => item);
+    const blob = new Blob([JSON.stringify(exportedAlgorithms, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -1367,12 +1389,14 @@
           const moves = parseAlgorithm(rawItem.algorithm);
           const testState = makeSolvedState(puzzle);
           for (const move of moves) applyMove(testState, move, puzzle);
+          const commutator = normalizeCommutatorMetadata(rawItem.commutator, moves, puzzle);
           const normalized = {
             id: `custom-${newId()}`,
             puzzle,
             name: rawItem.name.trim() || `Imported ${index + 1}`,
             category: typeof rawItem.category === "string" && rawItem.category.trim() ? rawItem.category.trim() : "その他",
-            algorithm: moves.join(" ")
+            algorithm: moves.join(" "),
+            ...(commutator ? { commutator } : {})
           };
           if (isDuplicate(normalized, algorithms) || isDuplicate(normalized, imported)) { duplicates++; continue; }
           imported.push(normalized);
@@ -1489,8 +1513,7 @@
     try {
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       loadCubeSettings();
-      deletedDefaultAlgorithmIds = readDeletedDefaultAlgorithmIds();
-      algorithms = [...DEFAULT_ALGORITHMS.filter((item) => !deletedDefaultAlgorithmIds.has(item.id)), ...readSavedAlgorithms()];
+      algorithms = readSavedAlgorithms();
       loadPracticeSelections();
       initializeCubeSettingsControls();
       updateCommutatorFormState();
