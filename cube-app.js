@@ -6,6 +6,7 @@
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
   const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
   const PRACTICE_SELECTION_STORAGE_KEY = "cube-practice-selected-algorithms-v1";
+  const DELETED_DEFAULT_ALGORITHMS_STORAGE_KEY = "cube-practice-deleted-default-algorithms-v1";
   // Palette slots retain their familiar names, but every displayed color can be customized.
   // Opposite pairs remain fixed: white/yellow, red/orange, green/blue.
   const COLOR_DEFINITIONS = {
@@ -63,6 +64,8 @@
   const manageNotice = $("manageNotice");
 
   let algorithms = [];
+  let deletedDefaultAlgorithmIds = new Set();
+  let deleteAlgorithmSelection = new Set();
   let practiceSelections = { "3x3x3": new Set(), "3x3x3-bld": new Set(), "2x2x2": new Set() };
   let currentAlgorithm = null;
   let currentMode = "3x3x3";
@@ -483,6 +486,21 @@
     return newId();
   }
 
+  function readDeletedDefaultAlgorithmIds() {
+    try {
+      const raw = localStorage.getItem(DELETED_DEFAULT_ALGORITHMS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
+    } catch (error) {
+      console.warn("削除済みサンプル手順の状態を読み込めませんでした", error);
+      return new Set();
+    }
+  }
+
+  function saveDeletedDefaultAlgorithmIds() {
+    localStorage.setItem(DELETED_DEFAULT_ALGORITHMS_STORAGE_KEY, JSON.stringify([...deletedDefaultAlgorithmIds]));
+  }
+
   function readSavedAlgorithms() {
     try {
       let raw = localStorage.getItem(STORAGE_KEY);
@@ -620,6 +638,142 @@
     const target = $("dataCounts");
     if (!target) return;
     target.textContent = `3×3×3：${algorithms.filter((item) => item.puzzle === "3x3x3").length}件 / 3×3×3 BLD：${algorithms.filter((item) => item.puzzle === "3x3x3-bld").length}件 / 2×2×2：${algorithms.filter((item) => item.puzzle === "2x2x2").length}件`;
+  }
+
+  function getDeleteDialogItems() {
+    const query = ($("deleteAlgorithmSearch")?.value || "").trim().toLocaleLowerCase();
+    return algorithms.filter((item) => !query ||
+      [item.name, item.category, item.algorithm, puzzleLabel(item.puzzle)]
+        .some((value) => String(value || "").toLocaleLowerCase().includes(query)));
+  }
+
+  function renderDeleteAlgorithmList() {
+    const list = $("deleteAlgorithmList");
+    if (!list) return;
+    const items = getDeleteDialogItems();
+    list.replaceChildren();
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "delete-empty";
+      empty.textContent = algorithms.length ? "検索条件に一致する手順がありません。" : "登録されている手順はありません。";
+      list.appendChild(empty);
+    }
+
+    for (const item of items) {
+      const label = document.createElement("label");
+      label.className = "delete-algorithm-item";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = deleteAlgorithmSelection.has(item.id);
+      checkbox.dataset.deleteAlgorithmId = item.id;
+      checkbox.setAttribute("aria-label", `${item.name}を削除対象にする`);
+
+      const content = document.createElement("span");
+      const name = document.createElement("span");
+      name.className = "delete-algorithm-name";
+      name.textContent = item.name;
+      const meta = document.createElement("span");
+      meta.className = "delete-algorithm-meta";
+      meta.textContent = `${puzzleLabel(item.puzzle)} · ${item.category || "その他"}`;
+      const algorithm = document.createElement("span");
+      algorithm.className = "delete-algorithm-code";
+      algorithm.textContent = item.algorithm;
+      content.append(name, meta, algorithm);
+      label.append(checkbox, content);
+      list.appendChild(label);
+    }
+
+    const selectedVisible = items.filter((item) => deleteAlgorithmSelection.has(item.id)).length;
+    $("deleteAlgorithmCount").textContent = `${items.length}件表示 / 登録 ${algorithms.length}件 · ${deleteAlgorithmSelection.size}件選択中`;
+    $("deleteSelectedAlgorithmsButton").disabled = deleteAlgorithmSelection.size === 0;
+    $("selectVisibleDeleteAlgorithmsButton").disabled = items.length === 0 || selectedVisible === items.length;
+    $("clearDeleteAlgorithmsButton").disabled = deleteAlgorithmSelection.size === 0;
+  }
+
+  function selectVisibleDeleteAlgorithms() {
+    for (const item of getDeleteDialogItems()) deleteAlgorithmSelection.add(item.id);
+    renderDeleteAlgorithmList();
+  }
+
+  function clearDeleteAlgorithmSelection() {
+    deleteAlgorithmSelection.clear();
+    renderDeleteAlgorithmList();
+  }
+
+  function deleteSelectedAlgorithms() {
+    const ids = new Set(deleteAlgorithmSelection);
+    const targets = algorithms.filter((item) => ids.has(item.id));
+    if (!targets.length) {
+      $("deleteAlgorithmsNotice").textContent = "削除する手順を選択してください。";
+      $("deleteAlgorithmsNotice").classList.add("error");
+      return;
+    }
+
+    const preview = targets.slice(0, 4).map((item) => item.name).join("、");
+    const suffix = targets.length > 4 ? `、ほか${targets.length - 4}件` : "";
+    if (!window.confirm(`選択した${targets.length}件の手順を削除します。\n${preview}${suffix}\n\n削除した手順はこのブラウザから再登録しない限り復元できません。続けますか？`)) return;
+
+    const previousAlgorithms = algorithms;
+    const previousDeletedDefaults = new Set(deletedDefaultAlgorithmIds);
+    const previousSelections = Object.fromEntries(Object.entries(practiceSelections).map(([mode, set]) => [mode, new Set(set)]));
+    const deletedCurrent = Boolean(currentAlgorithm && ids.has(currentAlgorithm.id));
+
+    try {
+      algorithms = algorithms.filter((item) => !ids.has(item.id));
+      for (const item of targets) {
+        if (String(item.id).startsWith("sample-")) deletedDefaultAlgorithmIds.add(item.id);
+      }
+      for (const selected of Object.values(practiceSelections)) {
+        for (const id of ids) selected.delete(id);
+      }
+      saveCustomAlgorithms();
+      saveDeletedDefaultAlgorithmIds();
+      savePracticeSelections();
+
+      if (deletedCurrent) {
+        cancelMoveAnimations();
+        currentAlgorithm = null;
+        inverseSetupMoves = [];
+        userMoves = [];
+        solvedBaseActive = false;
+        const nextId = renderAlgorithmOptions();
+        if (nextId) startSelectedAlgorithm();
+        else {
+          $("algorithmName").textContent = "手順がありません";
+          $("algorithmText").textContent = "手順を追加または読み込んでください。";
+          renderCube();
+          renderHistory();
+          updateStatus(false);
+        }
+      } else {
+        renderAlgorithmOptions(currentAlgorithm?.id);
+      }
+
+      deleteAlgorithmSelection.clear();
+      renderDeleteAlgorithmList();
+      renderPracticeChecklist();
+      updatePracticeSelectionSummary();
+      updateDataCounts();
+      $("deleteAlgorithmsNotice").classList.remove("error");
+      $("deleteAlgorithmsNotice").textContent = `${targets.length}件の手順を削除しました。`;
+      $("manageNotice").textContent = `${targets.length}件の手順を削除しました。`;
+      $("manageNotice").classList.remove("error");
+    } catch (error) {
+      algorithms = previousAlgorithms;
+      deletedDefaultAlgorithmIds = previousDeletedDefaults;
+      practiceSelections = previousSelections;
+      try {
+        saveCustomAlgorithms();
+        saveDeletedDefaultAlgorithmIds();
+        savePracticeSelections();
+      } catch (restoreError) {
+        console.error("削除処理のロールバックに失敗しました", restoreError);
+      }
+      renderDeleteAlgorithmList();
+      $("deleteAlgorithmsNotice").textContent = `削除を保存できませんでした：${error.message}`;
+      $("deleteAlgorithmsNotice").classList.add("error");
+    }
   }
 
   function chooseVisibleAlgorithms() {
@@ -1334,7 +1488,8 @@
     try {
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       loadCubeSettings();
-      algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
+      deletedDefaultAlgorithmIds = readDeletedDefaultAlgorithmIds();
+      algorithms = [...DEFAULT_ALGORITHMS.filter((item) => !deletedDefaultAlgorithmIds.has(item.id)), ...readSavedAlgorithms()];
       loadPracticeSelections();
       initializeCubeSettingsControls();
       updateCommutatorFormState();
@@ -1363,6 +1518,7 @@
   const settingsDialog = $("cubeSettingsDialog");
   const addAlgorithmDialog = $("addAlgorithmDialog");
   const dataManagerDialog = $("dataManagerDialog");
+  const deleteAlgorithmsDialog = $("deleteAlgorithmsDialog");
   const practiceSelectionDialog = $("practiceSelectionDialog");
 
   function openDialog(dialog) {
@@ -1388,6 +1544,27 @@
     openDialog(addAlgorithmDialog);
   });
   bindDialogClose(addAlgorithmDialog, ["closeAddAlgorithmDialogButton"]);
+
+  $("openDeleteAlgorithmsButton").addEventListener("click", () => {
+    deleteAlgorithmSelection.clear();
+    $("deleteAlgorithmSearch").value = "";
+    $("deleteAlgorithmsNotice").textContent = "";
+    $("deleteAlgorithmsNotice").classList.remove("error");
+    renderDeleteAlgorithmList();
+    openDialog(deleteAlgorithmsDialog);
+  });
+  bindDialogClose(deleteAlgorithmsDialog, ["closeDeleteAlgorithmsDialogButton", "closeDeleteAlgorithmsDialogFooterButton"]);
+  $("deleteAlgorithmSearch").addEventListener("input", renderDeleteAlgorithmList);
+  $("deleteAlgorithmList").addEventListener("change", (event) => {
+    const checkbox = event.target.closest("input[type='checkbox'][data-delete-algorithm-id]");
+    if (!checkbox) return;
+    if (checkbox.checked) deleteAlgorithmSelection.add(checkbox.dataset.deleteAlgorithmId);
+    else deleteAlgorithmSelection.delete(checkbox.dataset.deleteAlgorithmId);
+    renderDeleteAlgorithmList();
+  });
+  $("selectVisibleDeleteAlgorithmsButton").addEventListener("click", selectVisibleDeleteAlgorithms);
+  $("clearDeleteAlgorithmsButton").addEventListener("click", clearDeleteAlgorithmSelection);
+  $("deleteSelectedAlgorithmsButton").addEventListener("click", deleteSelectedAlgorithms);
 
   $("openDataManagerButton").addEventListener("click", () => {
     updateDataCounts();
