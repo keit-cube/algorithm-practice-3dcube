@@ -1380,6 +1380,19 @@
   $("undoButton").addEventListener("click", undoMove);
   $("viewResetButton").addEventListener("click", resetCameraView);
   $("controlsPanel").addEventListener("click", (event) => {
+    const sequenceButton = event.target.closest("button[data-sequence]");
+    if (sequenceButton) {
+      try {
+        // Queue each move in order so every turn uses the same animation and
+        // state-validation path as an individual face-turn button.
+        const sequence = parseAlgorithm(sequenceButton.dataset.sequence);
+        for (const move of sequence) doMove(move);
+      } catch (error) {
+        console.error(error);
+        setNotice(`連続回転を実行できません：${error.message}`, true);
+      }
+      return;
+    }
     const button = event.target.closest("button[data-move]");
     if (button) doMove(button.dataset.move);
   });

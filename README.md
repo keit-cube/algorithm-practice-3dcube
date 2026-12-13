@@ -1,56 +1,49 @@
-# Cube Practice
+# Cube Practice – Mobile cube layout and combo turns
 
-オフライン対応の2×2×2／3×3×3キューブ手順練習アプリです。HTML・CSS・JavaScriptのみで動作し、外部ライブラリやCDNは使用しません。
+## Included files
 
-## 主な機能
+- `index.html` – responsive UI, settings dialog, and move buttons
+- `cube-app.js` – offline cube state, rendering, animation, and practice logic
+- `service-worker.js` – offline cache (v11)
+- `manifest.webmanifest` – installable web app metadata
+- `algorithm_import_template.csv` – CSV import example
+- `README.md` – this file
 
-- 2×2×2／3×3×3の切り替え
-- Canvasによる3Dキューブ表示、ドラッグ視点操作
-- U/D/R/L/F/B、M/E/S、x/y/zの各回転（通常・逆・180度）
-- 回転アニメーション、1手戻す、完成状態に戻す、視点リセット
-- 3×3×3は20手、2×2×2は11手のランダムスクランブル
-- 手順を複数チェックし、チェック対象からランダムに次の手順を選択
-- 「もう一度」で現在の手順またはスクランブルを同じ状態から再開
-- 手順の追加ポップアップ、データ管理ポップアップ
-- JSON／CSVの一括インポートとJSONエクスポート
-- キューブ初期向きと6面の色設定
-- Service Workerによるオフラインキャッシュ
+## Changes in this version
 
-## GitHub Pagesへの配置
+### Smartphone layout
+- The cube drawing area is enlarged.
+- The operation history is placed to the right of the cube drawing area in a narrow, vertically scrollable column.
+- The scramble button is placed immediately to the left of “完成状態に戻す” in the cube panel header.
+- The 2×2×2 / 3×3×3 mode selector has been moved to the top-right Settings dialog.
 
-次の6ファイルをリポジトリ直下（root）に配置してください。
+### Multi-move buttons
+Eight finger-trick buttons have been added below the six face-turn groups:
 
-- `index.html`
-- `cube-app.js`
-- `service-worker.js`
-- `manifest.webmanifest`
-- `algorithm_import_template.csv`
-- `README.md`
+| Button | Sequence |
+|---|---|
+| 左セクシー | `L' U' L U` |
+| 左逆セクシー | `U' L' U L` |
+| 右セクシー | `R U R' U'` |
+| 右逆セクシー | `U R U' R'` |
+| 左スレッジ | `L F' L' F` |
+| 左ヘッジ | `F' L F L` |
+| 右スレッジ | `R' F R F'` |
+| 右ヘッジ | `F R' F' R` |
 
-GitHub Pagesは `main` ブランチ、`/(root)` を公開元にします。
+Each button enqueues its four individual moves in order. The normal turn animation, operation history, and completion check are used for every move.
 
-## 使い方
+## Update on GitHub Pages
 
-1. 初回はインターネット接続状態でGitHub Pagesを開き、オフラインキャッシュの準備が終わるまで待ちます。
-2. 画面上部の「手順追加」で手順を登録できます。
-3. 「データ管理」でJSON／CSVの読み込み、JSONの書き出し、CSV見本のダウンロードができます。
-4. 「練習する手順」→「手順を選択」で複数の手順にチェックを入れます。
-5. 「次の手順」を押すと、チェックした手順からランダムに1件選び、その解法の逆手順でキューブを崩します。複数候補がある場合、直前と同じ手順は避けます。
-6. 「もう一度」は現在の手順またはスクランブルを同じ開始状態に戻します。
-7. 「スクランブル」は3×3×3では20手、2×2×2では11手のランダムな面回転を適用します。
+1. Extract the ZIP.
+2. Upload all six files to the root of the existing repository.
+3. Replace files with matching names.
+4. Commit the changes.
+5. Reload the GitHub Pages site. If an old cached version remains, close and reopen the site or clear the site's cache in the browser.
 
-## 保存について
+Algorithm and cube settings use the existing localStorage keys and are preserved in the same browser profile.
 
-手順、練習対象のチェック状態、キューブ設定はブラウザのlocalStorageに保存します。別端末とは自動同期されません。データ管理から定期的にJSONを書き出してバックアップしてください。
+## Notes
 
-## インポート形式
-
-CSVヘッダー：
-
-```csv
-name,category,algorithm,puzzle
-"OLL Sune",OLL,"R U R' U R U2 R'",3x3x3
-"2x2 Sune",OLL,"R U R' U R U2 R'",2x2x2
-```
-
-`puzzle` は `3x3x3` または `2x2x2` です。JSONは配列、または `algorithms` 配列を持つオブジェクトを受け付けます。
+- No external JavaScript libraries or CDNs are required.
+- GitHub Pages requires an online first visit; after the service worker has cached the app, it can be reopened offline in the same browser.

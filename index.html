@@ -369,6 +369,67 @@
       .face-card { padding-left: 2px; padding-right: 2px; }
       .face-grid { column-gap: 3px; }
     }
+  
+    /* Latest mobile cube-first layout and finger-trick controls. */
+    .settings-mode-row .mode-btn { min-height:40px; }
+    .combo-section { margin-top:10px; }
+    .combo-heading { color:var(--muted); font-size:11px; font-weight:800; margin:0 0 6px 2px; }
+    .combo-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+    .combo-btn { min-width:0; min-height:42px; padding:6px 4px; border:1px solid #405875; border-radius:8px; background:#20324a; color:#f2f7ff; font-size:12px; font-weight:750; line-height:1.25; cursor:pointer; }
+    .combo-btn:hover { background:#2c4a6c; border-color:#76bfff; }
+    .combo-btn:focus-visible { outline:2px solid #8bd0ff; outline-offset:2px; }
+    @media (max-width:640px) {
+      .layout {
+        grid-template-columns:minmax(0,1fr) minmax(88px,27%);
+        grid-template-areas:
+          "mobile-status mobile-status"
+          "mobile-selector mobile-selector"
+          "mobile-cube mobile-history"
+          "mobile-controls mobile-controls"
+          "mobile-algorithm mobile-algorithm";
+        gap:5px; align-items:stretch;
+      }
+      .layout > .panel:first-child > .panel-head { grid-area:mobile-status; }
+      .layout > .panel:first-child > .cube-area { grid-area:mobile-cube; min-width:0; }
+      .layout > .panel:first-child > .history-section {
+        grid-area:mobile-history; min-width:0; min-height:100%; height:100%;
+        display:flex; flex-direction:column; overflow:hidden;
+      }
+      .layout > .panel:first-child > .algorithm-section { grid-area:mobile-algorithm; display:none; }
+      .layout > .panel:nth-child(2) > .selection-section { grid-area:mobile-selector; }
+      .layout > .panel:nth-child(2) > .controls { grid-area:mobile-controls; }
+      .selection-section { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"practice" "actions"; gap:5px; }
+      .selection-section .practice-picker-row { grid-area:practice; margin:0; padding-top:0; border-top:0; }
+      .selection-section .practice-main-actions { grid-area:actions; }
+      .panel-head { min-width:0; }
+      .panel-head-actions { min-width:0; gap:4px; }
+      .panel-head-actions .btn { min-height:29px; padding:4px 6px; font-size:9px; white-space:nowrap; }
+      .panel-head-actions .status { white-space:nowrap; font-size:9px; }
+      .cube-area { height:100%; display:flex; flex-direction:column; padding:6px; min-width:0; }
+      #viewer { height:clamp(245px,43dvh,430px); min-height:245px; flex:1 1 auto; }
+      .cube-help { flex-wrap:wrap; font-size:9px; }
+      .history-section { height:100%; min-height:245px; padding:7px 6px; }
+      .history-section .status-line { display:block; margin-bottom:6px; }
+      .history-section .section-title { font-size:10px; line-height:1.3; }
+      .history-section .moves-count { display:block; margin-top:3px; font-size:9px; }
+      .history-section .move-list { flex:1 1 auto; min-height:0; max-height:none; overflow-x:hidden; overflow-y:auto; display:flex; flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:4px; }
+      .history-section .move-chip { text-align:center; padding:4px 2px; font-size:10px; }
+      .history-section .empty-moves { font-size:9px; padding:5px 1px; overflow-wrap:anywhere; }
+      .history-section .success-banner { font-size:9px; padding:5px; overflow-wrap:anywhere; }
+      .combo-section { grid-area:combos; margin-top:7px; }
+      .controls { grid-template-areas:"title" "mainmoves" "combos" "undo" "extras"; }
+      .combo-heading { font-size:10px; margin-bottom:4px; }
+      .combo-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+      .combo-btn { min-height:39px; padding:4px 2px; font-size:10px; line-height:1.15; overflow-wrap:anywhere; }
+    }
+    @media (max-width:370px) {
+      .layout { grid-template-columns:minmax(0,1fr) minmax(78px,26%); }
+      .panel-head-actions .btn { padding:3px 4px; font-size:8px; }
+      .panel-head-actions .status { font-size:8px; }
+      #viewer { height:clamp(230px,42dvh,360px); min-height:230px; }
+      .history-section { min-height:230px; }
+      .combo-btn { font-size:9px; min-height:37px; }
+    }
   </style>
 </head>
 <body>
@@ -395,6 +456,13 @@
         <button id="closeSettingsButton" class="btn ghost settings-dialog-close" type="button" aria-label="設定を閉じる">×</button>
       </div>
       <div class="settings-dialog-body">
+        <div class="settings-block">
+          <h3>キューブモード</h3>
+          <div class="mode-row settings-mode-row">
+            <button id="mode333" class="mode-btn active" type="button" data-mode="3x3x3">3×3×3</button>
+            <button id="mode222" class="mode-btn" type="button" data-mode="2x2x2">2×2×2</button>
+          </div>
+        </div>
         <div class="settings-block">
           <h3>初期向き</h3>
           <div class="settings-select-grid">
@@ -511,6 +579,7 @@
         <div class="panel-head">
           <div class="eyebrow" id="puzzleEyebrow">3D CUBE · 3×3×3</div>
           <div class="panel-head-actions">
+            <button id="scrambleButton" class="btn scramble-button small" type="button" title="ランダムにキューブを崩します">スクランブル</button>
             <button id="solvedStateButton" class="btn ghost small" type="button" title="キューブを完成状態にします">完成状態に戻す</button>
             <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
           </div>
@@ -535,12 +604,6 @@
 
       <section class="panel" aria-label="練習操作">
         <div class="section selection-section" style="border-top:0">
-          <h3 class="section-title mode-title">キューブモード</h3>
-          <div class="mode-row">
-            <button id="mode333" class="mode-btn active" type="button" data-mode="3x3x3">3×3×3</button>
-            <button id="mode222" class="mode-btn" type="button" data-mode="2x2x2">2×2×2</button>
-          </div>
-          <button id="scrambleButton" class="btn scramble-button" type="button">⤨ スクランブル</button>
           <div class="practice-picker-row">
             <div class="practice-picker-label">
               <h3 class="section-title">練習する手順</h3>
@@ -585,6 +648,19 @@
             <div class="face-card" data-main-face="B">
               <div class="face-top"><span class="face-name">B</span><span class="face-desc">後面</span></div>
               <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B′</button><button class="turn-btn" data-move="B2">B2</button></div>
+            </div>
+          </div>
+          <div class="combo-section" aria-label="連続回転">
+            <div class="combo-heading">連続回転</div>
+            <div class="combo-grid">
+              <button class="combo-btn" type="button" data-sequence="L' U' L U">左セクシー</button>
+              <button class="combo-btn" type="button" data-sequence="U' L' U L">左逆セクシー</button>
+              <button class="combo-btn" type="button" data-sequence="R U R' U'">右セクシー</button>
+              <button class="combo-btn" type="button" data-sequence="U R U' R'">右逆セクシー</button>
+              <button class="combo-btn" type="button" data-sequence="L F' L' F">左スレッジ</button>
+              <button class="combo-btn" type="button" data-sequence="F' L F L">左ヘッジ</button>
+              <button class="combo-btn" type="button" data-sequence="R' F R F'">右スレッジ</button>
+              <button class="combo-btn" type="button" data-sequence="F R' F' R">右ヘッジ</button>
             </div>
           </div>
           <div class="bottom-actions">
