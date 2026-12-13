@@ -337,6 +337,50 @@
           continue;
         }
 
+        if (ch === ":") {
+            const setup = result.splice(0);
+            if (!setup.length) {
+                throw new Error("セットアップがありません。");
+            }
+            index++;
+            index = skipWhitespace(input, index);
+            if (input[index] !== "[") {
+                throw new Error("セットアップの後には [A, B] の形式を指定してください。");
+            }
+            index++;
+            const left = parseSequence([",", ":", "]"]);
+            const separator = input[index];
+            if (separator !== "," && separator !== ":") {
+                throw new Error("[A, B] または [A: B] の形式が正しくありません。");
+            }
+            index++;
+            const right = parseSequence(["]"]);
+            if (input[index] !== "]") {
+                throw new Error("括弧 ] が不足しています。");
+            }
+            index++;
+            if (!left.length || !right.length) {
+                throw new Error("交換子・共役子の中身が空です。");
+            }
+            const commutator = [
+                ...left,
+                ...right,
+                ...invertMoves(left)
+            ];
+            if (separator === ",") {
+                commutator.push(...invertMoves(right));
+            }
+            if (setup.length * 2 + commutator.length > 5000) {
+                throw new Error("手順が長すぎます。");
+            }
+            result.push(
+                ...setup,
+                ...commutator,
+                ...invertMoves(setup)
+            );
+            continue;
+        }
+
         if (ch === "[") {
           index++;
           const left = parseSequence([",", ":", "]"]);
@@ -1496,22 +1540,46 @@
     let row = [];
     let field = "";
     let quoted = false;
+    let bracketDepth = 0; // 追加：[]の深さ
     const input = text.replace(/^\uFEFF/, "");
+
     for (let i = 0; i < input.length; i++) {
-      const char = input[i];
-      if (quoted) {
-        if (char === '"' && input[i + 1] === '"') { field += '"'; i++; }
-        else if (char === '"') quoted = false;
-        else field += char;
-      } else if (char === '"' && field.length === 0) quoted = true;
-      else if (char === ",") { row.push(field); field = ""; }
-      else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
-      else field += char;
+        const char = input[i];
+
+        if (quoted) {
+            if (char === '"' && input[i + 1] === '"') { field += '"'; i++; }
+            else if (char === '"') quoted = false;
+            else field += char;
+        } else if (char === '"' && field.length === 0) {
+            quoted = true;
+        } else if (char === "[") {
+            bracketDepth++;
+            field += char;
+        } else if (char === "]") {
+            bracketDepth = Math.max(0, bracketDepth - 1);
+            field += char;
+        } else if (char === "," && bracketDepth === 0) {
+            row.push(field);
+            field = "";
+        } else if (char === "\n" && bracketDepth === 0) {
+            row.push(field.replace(/\r$/, ""));
+            rows.push(row);
+            row = [];
+            field = "";
+        } else {
+            field += char;
+        }
     }
+
     if (quoted) throw new Error("CSVの引用符が閉じられていません。");
-    if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
+    if (field.length || row.length) {
+        row.push(field.replace(/\r$/, ""));
+        rows.push(row);
+    }
+
     const nonEmptyRows = rows.filter((r) => r.some((cell) => String(cell).trim() !== ""));
     if (nonEmptyRows.length < (allowHeaderOnly ? 1 : 2)) throw new Error("CSVにヘッダー" + (allowHeaderOnly ? "を" : "とデータ行を") + "用意してください。");
+
     const normalizeHeader = (header) => String(header).trim().toLowerCase().replace(/[\s_\-]/g, "");
     const headers = nonEmptyRows[0].map(normalizeHeader);
     const findColumn = (...names) => headers.findIndex((h) => names.includes(h));
@@ -1519,13 +1587,15 @@
     const categoryCol = findColumn("category", "分類", "カテゴリ");
     const algCol = findColumn("algorithm", "alg", "手順", "アルゴリズム");
     const puzzleCol = findColumn("puzzle", "mode", "サイズ", "対象モード");
+
     if (nameCol < 0 || algCol < 0) throw new Error("CSVのヘッダーに name と algorithm が必要です。");
     if (nonEmptyRows.length === 1 && allowHeaderOnly) return [];
+
     return nonEmptyRows.slice(1).map((r) => ({
-      name: r[nameCol] ?? "",
-      category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
-      algorithm: r[algCol] ?? "",
-      puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : fallbackPuzzle
+        name: r[nameCol] ?? "",
+        category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
+        algorithm: r[algCol] ?? "",
+        puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : fallbackPuzzle
     }));
   }
 
