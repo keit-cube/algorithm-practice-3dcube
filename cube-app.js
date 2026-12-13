@@ -6,6 +6,9 @@
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
   const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
   const PRACTICE_SELECTION_STORAGE_KEY = "cube-practice-selected-algorithms-v1";
+  // Initial procedure catalog is published beside index.html on GitHub Pages.
+  const DEFAULT_CSV_PATH = "./default_algorithms.csv";
+  const DEFAULT_CSV_META_KEY = "cube-practice-github-default-csv-v1";
   // Palette slots retain their familiar names, but every displayed color can be customized.
   // Opposite pairs remain fixed: white/yellow, red/orange, green/blue.
   const COLOR_DEFINITIONS = {
@@ -350,7 +353,7 @@
         }
 
         const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|')?/);
-        if (!match) throw new Error(`「${ch}」は対応していない記号です。U/D/R/L/F/B、M/E/S、x/y/z、幅広回転 r/u/f 等を確認してください。`);
+        if (!match) throw new Error(`「${ch}」は対応していない記号です。U/D/R/L/F/B、Uw/Fw/Rw/Lw/Dw/Bw、M/E/S、x/y/zを確認してください。`);
         const token = match[0].replace(/2'$/, "2");
         result.push(token);
         index += match[0].length;
@@ -371,11 +374,17 @@
   }
 
   function invertMoves(moves) {
+    // Every wide turn is represented by the corresponding outer-face and
+    // middle-slice layers. Therefore its inverse is the same wide token with
+    // the opposite suffix, including Dw' = D' + E'.
     return [...moves].reverse().map(invertMove);
   }
 
   function getMoveSpec(base, size) {
     const isWide = base.endsWith("w") || /^[urfdlb]$/.test(base);
+    if (isWide && size === "2x2x2") {
+      throw new Error("二層回転（Uw/Fw/Rw/Lw/Dw/Bw）は3×3×3系モードのみ対応しています。");
+    }
     const face = base.endsWith("w") ? base[0].toUpperCase() : (isWide ? base.toUpperCase() : base);
     const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
     const allLayers = [...coords];
@@ -416,6 +425,24 @@
     return spec;
   }
 
+  // Resolve a notation token into the layers and directions used by both
+  // state calculation and animation. Wide turns rotate the outer layer and
+  // the adjacent middle layer together.
+  function getMovePlan(move, size) {
+    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
+    const base = move.replace(/(2|')$/, "");
+
+    const spec = getMoveSpec(base, size);
+    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
+    const layerDirections = {};
+    for (const layer of spec.layers) layerDirections[String(layer)] = direction;
+    return {
+      axis: spec.axis,
+      layerDirections,
+      quarterTurns: suffix === "2" ? 2 : 1
+    };
+  }
+
   function rotateVector(vector, axis, direction) {
     const [x, y, z] = vector;
     if (axis === "x") return direction > 0 ? [x, -z, y] : [x, z, -y];
@@ -451,19 +478,16 @@
   }
 
   function applyMove(state, move, size) {
-    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
-    const base = move.replace(/(2|')$/, "");
-    const spec = getMoveSpec(base, size);
-    const steps = suffix === "2" ? 2 : 1;
-    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
+    const plan = getMovePlan(move, size);
     for (const cubie of state) {
-      if (!spec.layers.includes(cubie[spec.axis])) continue;
-      for (let step = 0; step < steps; step++) {
-        const rotated = rotateVector([cubie.x, cubie.y, cubie.z], spec.axis, direction);
+      const direction = plan.layerDirections[String(cubie[plan.axis])];
+      if (!direction) continue;
+      for (let step = 0; step < plan.quarterTurns; step++) {
+        const rotated = rotateVector([cubie.x, cubie.y, cubie.z], plan.axis, direction);
         [cubie.x, cubie.y, cubie.z] = rotated;
         const nextStickers = {};
         for (const [normal, color] of Object.entries(cubie.stickers)) {
-          nextStickers[vectorKey(rotateVector(DIRECTIONS[normal], spec.axis, direction))] = color;
+          nextStickers[vectorKey(rotateVector(DIRECTIONS[normal], plan.axis, direction))] = color;
         }
         cubie.stickers = nextStickers;
       }
@@ -538,6 +562,143 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(algorithms.filter((item) => !String(item.id).startsWith("sample-"))));
     } catch (error) {
       throw new Error("ブラウザへの保存に失敗しました。不要な手順を減らすかJSONを書き出してバックアップしてください。");
+    }
+  }
+
+
+  function stableHash(value) {
+    let hash = 2166136261;
+    const text = String(value);
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }
+
+  function algorithmDedupKey(item) {
+    return [item.puzzle, item.name, item.category || "その他", item.algorithm]
+      .map((value) => String(value ?? "").trim())
+      .join("\u0000");
+  }
+
+  function updateDefaultCsvStatus(message, isError = false) {
+    const target = $("defaultCsvStatus");
+    if (!target) return;
+    target.textContent = message;
+    target.classList.toggle("error", isError);
+  }
+
+  async function loadDefaultCatalogFromGithub(force = false) {
+    let previousMeta = null;
+    try {
+      previousMeta = JSON.parse(localStorage.getItem(DEFAULT_CSV_META_KEY) || "null");
+    } catch (_) {
+      previousMeta = null;
+    }
+
+    if (!force && previousMeta?.loaded) {
+      updateDefaultCsvStatus(`GitHub初期CSV：${Number(previousMeta.count || 0).toLocaleString("ja-JP")}件を読み込み済み。最終読込：${previousMeta.loadedAt || "記録なし"}`);
+      return { skipped: true, count: previousMeta.count || 0 };
+    }
+
+    const reloadButton = $("reloadDefaultCsvButton");
+    if (reloadButton) {
+      reloadButton.disabled = true;
+      reloadButton.textContent = "GitHub CSVを読み込み中…";
+    }
+    updateDefaultCsvStatus("GitHub上の default_algorithms.csv を読み込んでいます…");
+
+    try {
+      const url = new URL(DEFAULT_CSV_PATH, document.baseURI);
+      const response = await fetch(url.href, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}：${DEFAULT_CSV_PATH} を取得できません。`);
+      const csvText = await response.text();
+      const rows = parseCSV(csvText, { allowHeaderOnly: true, fallbackPuzzle: "3x3x3" });
+      const importedDefaults = [];
+      const seenKeys = new Set();
+      const errors = [];
+      let duplicatesInCsv = 0;
+
+      for (const [index, rawItem] of rows.entries()) {
+        try {
+          if (!rawItem || typeof rawItem.name !== "string" || !rawItem.name.trim()) {
+            throw new Error("name（手順名）が空です。");
+          }
+          if (typeof rawItem.algorithm !== "string" || !rawItem.algorithm.trim()) {
+            throw new Error("algorithm（手順）が空です。");
+          }
+          const puzzle = normalizePuzzle(rawItem.puzzle ?? rawItem.mode, "3x3x3");
+          const moves = parseAlgorithm(rawItem.algorithm);
+          if (!moves.length) throw new Error("手順が空です。");
+          const testState = makeSolvedState(puzzle);
+          for (const move of moves) applyMove(testState, move, puzzle);
+          const name = rawItem.name.trim();
+          const category = typeof rawItem.category === "string" && rawItem.category.trim() ? rawItem.category.trim() : "その他";
+          const normalized = {
+            id: `github-csv-${stableHash([puzzle, name, category, moves.join(" ")].join("\u0000"))}`,
+            puzzle,
+            name,
+            category,
+            algorithm: moves.join(" "),
+            source: "github-default-csv"
+          };
+          const key = algorithmDedupKey(normalized);
+          if (seenKeys.has(key)) { duplicatesInCsv++; continue; }
+          seenKeys.add(key);
+          importedDefaults.push(normalized);
+        } catch (error) {
+          errors.push(`${index + 2}行目：${error.message}`);
+        }
+      }
+
+      // Replace the old GitHub catalog while keeping procedures added by the user.
+      const userItems = algorithms.filter((item) => item.source !== "github-default-csv");
+      const userKeys = new Set(userItems.map(algorithmDedupKey));
+      let duplicatesWithUser = 0;
+      const uniqueDefaults = importedDefaults.filter((item) => {
+        if (userKeys.has(algorithmDedupKey(item))) { duplicatesWithUser++; return false; }
+        return true;
+      });
+      algorithms = [...userItems, ...uniqueDefaults];
+      saveCustomAlgorithms();
+
+      const loadedAt = new Date().toLocaleString("ja-JP");
+      const meta = {
+        loaded: true,
+        count: uniqueDefaults.length,
+        sourceRows: rows.length,
+        duplicates: duplicatesInCsv + duplicatesWithUser,
+        errors: errors.length,
+        loadedAt,
+        csvHash: stableHash(csvText)
+      };
+      localStorage.setItem(DEFAULT_CSV_META_KEY, JSON.stringify(meta));
+
+      const previousId = currentAlgorithm?.id;
+      const selectedId = renderAlgorithmOptions(previousId);
+      if (currentAlgorithm && !algorithms.some((item) => item.id === previousId)) currentAlgorithm = null;
+      if (!currentAlgorithm && selectedId) startSelectedAlgorithm();
+      renderPracticeChecklist();
+      renderDeleteAlgorithmList();
+      updatePracticeSelectionSummary();
+      updateDataCounts();
+
+      const errorText = errors.length ? `、不正 ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
+      const duplicateText = meta.duplicates ? `、重複 ${meta.duplicates}件を除外` : "";
+      updateDefaultCsvStatus(`GitHub初期CSV：${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録${duplicateText}${errorText}。読込：${loadedAt}`, errors.length > 0);
+      if (force) setNotice(`GitHubの初期CSVから${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録しました。${duplicateText}${errorText}`, errors.length > 0);
+      return { count: uniqueDefaults.length, errors: errors.length, duplicates: meta.duplicates };
+    } catch (error) {
+      const message = `GitHub初期CSVを読み込めません：${error.message}。リポジトリ直下に default_algorithms.csv があるか確認してください。`;
+      updateDefaultCsvStatus(message, true);
+      setNotice(message, true);
+      return { error };
+    } finally {
+      if (reloadButton) {
+        reloadButton.disabled = false;
+        reloadButton.textContent = "GitHubの初期CSVを再読み込み";
+      }
     }
   }
 
@@ -897,6 +1058,10 @@
       button.disabled = currentMode === "2x2x2";
       button.title = button.disabled ? "M/E/S回転は3×3×3系モードのみ対応しています" : "";
     });
+    document.querySelectorAll('[data-wide-move="true"]').forEach((button) => {
+      button.disabled = currentMode === "2x2x2";
+      button.title = button.disabled ? "二層回転は3×3×3系モードのみ対応しています" : "";
+    });
   }
 
   function updateStatus(isSolved) {
@@ -1017,13 +1182,15 @@
     const animationAngle = animation ? animation.angle * animation.progress : 0;
 
     for (const cubie of state) {
-      const isTurning = Boolean(animation && animation.layers.includes(cubie[animation.axis]));
+      const layerDirection = animation ? (animation.layerDirections[String(cubie[animation.axis])] || 0) : 0;
+      const isTurning = Boolean(animation && layerDirection);
+      const cubieAnimationAngle = animationAngle * layerDirection;
       const center = [cubie.x * centerSpacing, cubie.y * centerSpacing, cubie.z * centerSpacing];
       for (const [normalKey, color] of Object.entries(cubie.stickers)) {
         const geometry = FACE_GEOMETRY[normalKey];
         if (!geometry || !color) continue;
         const worldNormal = isTurning
-          ? rotateVectorContinuous(geometry.normal, animation.axis, animationAngle)
+          ? rotateVectorContinuous(geometry.normal, animation.axis, cubieAnimationAngle)
           : geometry.normal;
         const cameraNormal = rotateForCamera(worldNormal);
         // Only draw outward-facing stickers. Hidden/internal faces are never drawn.
@@ -1032,7 +1199,7 @@
           const local = geometry.point(a * tileHalf, b * tileHalf, half);
           const worldPoint = [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
           return isTurning
-            ? rotateVectorContinuous(worldPoint, animation.axis, animationAngle)
+            ? rotateVectorContinuous(worldPoint, animation.axis, cubieAnimationAngle)
             : worldPoint;
         });
         const projected = worldPoints.map(project);
@@ -1147,20 +1314,16 @@
   function startNextMoveAnimation() {
     if (activeAnimation || moveQueue.length === 0) return;
     const move = moveQueue.shift();
-    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
-    const base = move.replace(/(2|')$/, "");
-    const spec = getMoveSpec(base, currentMode);
-    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
-    const quarterTurns = suffix === "2" ? 2 : 1;
+    const plan = getMovePlan(move, currentMode);
 
     activeAnimation = {
       move,
-      axis: spec.axis,
-      layers: [...spec.layers],
-      angle: direction * quarterTurns * Math.PI / 2,
+      axis: plan.axis,
+      layerDirections: { ...plan.layerDirections },
+      angle: plan.quarterTurns * Math.PI / 2,
       progress: 0,
       startedAt: performance.now(),
-      duration: suffix === "2" ? HALF_TURN_DURATION_MS : TURN_DURATION_MS
+      duration: plan.quarterTurns === 2 ? HALF_TURN_DURATION_MS : TURN_DURATION_MS
     };
     statusText.textContent = "回転中";
     animationFrameId = requestAnimationFrame(animateMoveFrame);
@@ -1322,7 +1485,9 @@
     setNotice(`${algorithms.length}件の手順を書き出しました。`);
   }
 
-  function parseCSV(text) {
+  function parseCSV(text, options = {}) {
+    const allowHeaderOnly = Boolean(options.allowHeaderOnly);
+    const fallbackPuzzle = options.fallbackPuzzle || currentMode;
     const rows = [];
     let row = [];
     let field = "";
@@ -1342,7 +1507,7 @@
     if (quoted) throw new Error("CSVの引用符が閉じられていません。");
     if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
     const nonEmptyRows = rows.filter((r) => r.some((cell) => String(cell).trim() !== ""));
-    if (nonEmptyRows.length < 2) throw new Error("CSVにヘッダーとデータ行を用意してください。");
+    if (nonEmptyRows.length < (allowHeaderOnly ? 1 : 2)) throw new Error("CSVにヘッダー" + (allowHeaderOnly ? "を" : "とデータ行を") + "用意してください。");
     const normalizeHeader = (header) => String(header).trim().toLowerCase().replace(/[\s_\-]/g, "");
     const headers = nonEmptyRows[0].map(normalizeHeader);
     const findColumn = (...names) => headers.findIndex((h) => names.includes(h));
@@ -1351,11 +1516,12 @@
     const algCol = findColumn("algorithm", "alg", "手順", "アルゴリズム");
     const puzzleCol = findColumn("puzzle", "mode", "サイズ", "対象モード");
     if (nameCol < 0 || algCol < 0) throw new Error("CSVのヘッダーに name と algorithm が必要です。");
+    if (nonEmptyRows.length === 1 && allowHeaderOnly) return [];
     return nonEmptyRows.slice(1).map((r) => ({
       name: r[nameCol] ?? "",
       category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
       algorithm: r[algCol] ?? "",
-      puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : currentMode
+      puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : fallbackPuzzle
     }));
   }
 
@@ -1509,12 +1675,11 @@
     }
   }
 
-  function initialize() {
+  async function initialize() {
     try {
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       loadCubeSettings();
       algorithms = readSavedAlgorithms();
-      loadPracticeSelections();
       initializeCubeSettingsControls();
       updateCommutatorFormState();
       initializeCameraControls();
@@ -1522,10 +1687,13 @@
       if (extraTurns) extraTurns.open = true;
       currentMode = "3x3x3";
       setModeUI();
+      $("algorithmName").textContent = "初期手順を読み込み中";
+      $("algorithmText").textContent = "GitHub上の default_algorithms.csv を確認しています。";
+      await loadDefaultCatalogFromGithub(false);
+      loadPracticeSelections();
       const preferredId = algorithms.find((item) => item.puzzle === currentMode && practiceSelections[currentMode].has(item.id))?.id;
-      const selectedId = renderAlgorithmOptions(preferredId);
-      if (selectedId) startSelectedAlgorithm();
-      else startSelectedAlgorithm();
+      renderAlgorithmOptions(preferredId);
+      startSelectedAlgorithm();
       renderPracticeChecklist();
       updatePracticeSelectionSummary();
       updateDataCounts();
@@ -1595,6 +1763,7 @@
     openDialog(dataManagerDialog);
   });
   bindDialogClose(dataManagerDialog, ["closeDataManagerDialogButton"]);
+  $("reloadDefaultCsvButton").addEventListener("click", () => loadDefaultCatalogFromGithub(true));
 
   $("openPracticeSelectionButton").addEventListener("click", () => {
     $("algorithmSearch").value = "";

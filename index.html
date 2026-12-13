@@ -214,6 +214,12 @@
     .extra-turns[open] > summary::after { content: "－"; }
     .extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 11px 11px; }
     .extra-grid .control-subhead { grid-column: 1 / -1; }
+    .wide-move-grid { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+    .wide-turn-btn { min-height:40px; font-weight:800; }
+    @media (max-width:640px) {
+      .wide-move-grid { gap:5px; }
+      .wide-turn-btn { min-height:36px; font-size:11px; padding:5px 2px; }
+    }
 
     /* Smartphone practice layout: cube, history, primary moves and undo stay together. */
     @media (max-width: 640px) {
@@ -660,7 +666,13 @@
             <button id="csvTemplateButton" class="btn small ghost" type="button">CSV見本</button>
             <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" hidden>
           </div>
-          <p class="hint">JSONまたはCSVを一括読み込みできます。CSVの列は <code>name,category,algorithm,puzzle</code> です。登録データはこのブラウザに保存されます。</p>
+          <p class="hint">JSONまたはCSVを一括読み込みできます。通常のCSV列は <code>name,category,algorithm,puzzle</code> です。登録データはこのブラウザに保存されます。</p>
+          <div class="settings-block default-csv-block">
+            <h3>GitHubの初期手順CSV</h3>
+            <p class="hint"><code>default_algorithms.csv</code> をGitHubリポジトリ直下に置くと、初回起動時に自動で読み込みます。読み込み後はブラウザに保存され、オフラインでも利用できます。</p>
+            <button id="reloadDefaultCsvButton" class="btn small ghost" type="button">GitHubの初期CSVを再読み込み</button>
+            <p id="defaultCsvStatus" class="settings-note" aria-live="polite">初回起動時にGitHubから自動読み込みします。</p>
+          </div>
           <div id="manageNotice" class="notice" aria-live="polite"></div>
         </div>
       </div>
@@ -743,61 +755,74 @@
           </div>
           <div class="face-grid" id="faceGrid">
             <div class="face-card" data-main-face="U">
-              <div class="turns"><button class="turn-btn" data-move="U">U</button><button class="turn-btn" data-move="U'">U'</button><button class="turn-btn" data-move="U2">U2</button></div>
+              <div class="turns"><button class="turn-btn" data-move="U">U</button><button class="turn-btn" data-move="U'">U′</button><button class="turn-btn" data-move="U2">U2</button></div>
             </div>
             <div class="face-card" data-main-face="D">
-              <div class="turns"><button class="turn-btn" data-move="D">D</button><button class="turn-btn" data-move="D'">D'</button><button class="turn-btn" data-move="D2">D2</button></div>
+              <div class="turns"><button class="turn-btn" data-move="D">D</button><button class="turn-btn" data-move="D'">D′</button><button class="turn-btn" data-move="D2">D2</button></div>
             </div>
             <div class="face-card" data-main-face="R">
-              <div class="turns"><button class="turn-btn" data-move="R">R</button><button class="turn-btn" data-move="R'">R'</button><button class="turn-btn" data-move="R2">R2</button></div>
+              <div class="turns"><button class="turn-btn" data-move="R">R</button><button class="turn-btn" data-move="R'">R′</button><button class="turn-btn" data-move="R2">R2</button></div>
             </div>
             <div class="face-card" data-main-face="L">
-              <div class="turns"><button class="turn-btn" data-move="L">L</button><button class="turn-btn" data-move="L'">L'</button><button class="turn-btn" data-move="L2">L2</button></div>
+              <div class="turns"><button class="turn-btn" data-move="L">L</button><button class="turn-btn" data-move="L'">L′</button><button class="turn-btn" data-move="L2">L2</button></div>
             </div>
             <div class="face-card" data-main-face="F">
-              <div class="turns"><button class="turn-btn" data-move="F">F</button><button class="turn-btn" data-move="F'">F'</button><button class="turn-btn" data-move="F2">F2</button></div>
+              <div class="turns"><button class="turn-btn" data-move="F">F</button><button class="turn-btn" data-move="F'">F′</button><button class="turn-btn" data-move="F2">F2</button></div>
             </div>
             <div class="face-card" data-main-face="B">
-              <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B'</button><button class="turn-btn" data-move="B2">B2</button></div>
+              <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B′</button><button class="turn-btn" data-move="B2">B2</button></div>
             </div>
           </div>
           <div class="combo-section" aria-label="連続回転">
             <div class="combo-grid">
-              <button class="combo-btn" type="button" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L' U' L U</span></button>
-              <button class="combo-btn" type="button" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U' L' U L</span></button>
-              <button class="combo-btn" type="button" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R' U'</span></button>
-              <button class="combo-btn" type="button" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U' R'</span></button>
-              <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F' L' F</span></button>
-              <button class="combo-btn" type="button" data-sequence="F' L F L"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F' L F L</span></button>
-              <button class="combo-btn" type="button" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R' F R F'</span></button>
-              <button class="combo-btn" type="button" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R' F' R</span></button>
+              <button class="combo-btn" type="button" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L′ U′ L U</span></button>
+              <button class="combo-btn" type="button" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U′ L′ U L</span></button>
+              <button class="combo-btn" type="button" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R′ U′</span></button>
+              <button class="combo-btn" type="button" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U′ R′</span></button>
+              <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F′ L′ F</span></button>
+              <button class="combo-btn" type="button" data-sequence="F' L F L"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F′ L F L</span></button>
+              <button class="combo-btn" type="button" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R′ F R F′</span></button>
+              <button class="combo-btn" type="button" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R′ F′ R</span></button>
             </div>
           </div>
           <div class="bottom-actions">
             <button id="undoButton" class="btn ghost">1手戻す</button>
           </div>
           <details id="extraTurns" class="extra-turns" open>
-            <summary>中列回転・キューブ持ち替え（M / E / S / x / y / z）</summary>
+            <summary>追加回転（キューブ持ち替え・二層回転・中列回転）</summary>
             <div class="extra-grid">
-              <div class="control-subhead">中列回転（3×3×3のみ）</div>
-              <div class="face-card">
-                <div class="turns"><button class="turn-btn" data-move="M" data-slice-move="true">M</button><button class="turn-btn" data-move="M'" data-slice-move="true">M'</button><button class="turn-btn" data-move="M2" data-slice-move="true">M2</button></div>
-              </div>
-              <div class="face-card">
-                <div class="turns"><button class="turn-btn" data-move="E" data-slice-move="true">E</button><button class="turn-btn" data-move="E'" data-slice-move="true">E'</button><button class="turn-btn" data-move="E2" data-slice-move="true">E2</button></div>
-              </div>
-              <div class="face-card">
-                <div class="turns"><button class="turn-btn" data-move="S" data-slice-move="true">S</button><button class="turn-btn" data-move="S'" data-slice-move="true">S'</button><button class="turn-btn" data-move="S2" data-slice-move="true">S2</button></div>
-              </div>
               <div class="control-subhead">キューブの持ち替え</div>
               <div class="face-card">
-                <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x'</button><button class="turn-btn" data-move="x2">x2</button></div>
+                <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x′</button><button class="turn-btn" data-move="x2">x2</button></div>
               </div>
               <div class="face-card">
-                <div class="turns"><button class="turn-btn" data-move="y">y</button><button class="turn-btn" data-move="y'">y'</button><button class="turn-btn" data-move="y2">y2</button></div>
+                <div class="turns"><button class="turn-btn" data-move="y">y</button><button class="turn-btn" data-move="y'">y′</button><button class="turn-btn" data-move="y2">y2</button></div>
               </div>
               <div class="face-card">
-                <div class="turns"><button class="turn-btn" data-move="z">z</button><button class="turn-btn" data-move="z'">z'</button><button class="turn-btn" data-move="z2">z2</button></div>
+                <div class="turns"><button class="turn-btn" data-move="z">z</button><button class="turn-btn" data-move="z'">z′</button><button class="turn-btn" data-move="z2">z2</button></div>
+              </div>
+
+              <div class="control-subhead">二層回転（3×3×3系モードのみ）</div>
+              <div class="wide-move-grid">
+                <button class="turn-btn wide-turn-btn" data-move="Uw" data-wide-move="true">Uw</button>
+                <button class="turn-btn wide-turn-btn" data-move="Uw'" data-wide-move="true">Uw′</button>
+                <button class="turn-btn wide-turn-btn" data-move="Fw" data-wide-move="true">Fw</button>
+                <button class="turn-btn wide-turn-btn" data-move="Fw'" data-wide-move="true">Fw′</button>
+                <button class="turn-btn wide-turn-btn" data-move="Rw" data-wide-move="true">Rw</button>
+                <button class="turn-btn wide-turn-btn" data-move="Rw'" data-wide-move="true">Rw′</button>
+                <button class="turn-btn wide-turn-btn" data-move="Lw" data-wide-move="true">Lw</button>
+                <button class="turn-btn wide-turn-btn" data-move="Lw'" data-wide-move="true">Lw′</button>
+              </div>
+
+              <div class="control-subhead">中列回転（3×3×3系モードのみ）</div>
+              <div class="face-card">
+                <div class="turns"><button class="turn-btn" data-move="M" data-slice-move="true">M</button><button class="turn-btn" data-move="M'" data-slice-move="true">M′</button><button class="turn-btn" data-move="M2" data-slice-move="true">M2</button></div>
+              </div>
+              <div class="face-card">
+                <div class="turns"><button class="turn-btn" data-move="E" data-slice-move="true">E</button><button class="turn-btn" data-move="E'" data-slice-move="true">E′</button><button class="turn-btn" data-move="E2" data-slice-move="true">E2</button></div>
+              </div>
+              <div class="face-card">
+                <div class="turns"><button class="turn-btn" data-move="S" data-slice-move="true">S</button><button class="turn-btn" data-move="S'" data-slice-move="true">S′</button><button class="turn-btn" data-move="S2" data-slice-move="true">S2</button></div>
               </div>
             </div>
           </details>

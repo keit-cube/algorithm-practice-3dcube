@@ -1,11 +1,16 @@
-const CACHE_NAME = "cube-practice-offline-v16-commutator-display";
+const CACHE_NAME = "cube-practice-offline-v18-wide-turns-dw-prime-fix";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;
-  const files = ["", "index.html", "cube-app.js", "manifest.webmanifest"].map((file) => new URL(file, base).href);
+  const requiredFiles = ["", "index.html", "cube-app.js", "manifest.webmanifest"];
+  const optionalFiles = ["algorithm_import_template.csv", "default_algorithms.csv"];
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(files))
+      .then(async (cache) => {
+        await cache.addAll(requiredFiles.map((file) => new URL(file, base).href));
+        // The CSV is optional in the starter package, but is cached whenever it exists.
+        await Promise.all(optionalFiles.map((file) => cache.add(new URL(file, base).href).catch(() => null)));
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -23,6 +28,26 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  const isDefaultCatalog = url.pathname.endsWith("/default_algorithms.csv");
+  if (isDefaultCatalog) {
+    // Always prefer the latest GitHub CSV while online; use the cached copy offline.
+    event.respondWith(
+      fetch(url.href, { cache: "no-store" })
+        .then(async (response) => {
+          if (response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match(request)) || new Response("default_algorithms.csv is not cached", { status: 503 });
+        })
+    );
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(

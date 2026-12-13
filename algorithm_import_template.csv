@@ -1,4 +1,6 @@
 ﻿name,category,algorithm,puzzle
 "OLL Sune",OLL,"R U R' U R U2 R'",3x3x3
 "2x2 Sune",OLL,"R U R' U R U2 R'",2x2x2
-"BLD Edge",BLD,"U' R' E R U R' E' R",3x3x3 BLD
+"BLD Basic",BLD,"U' R' E R U R E' R",3x3x3 BLD
+"Wide turn sample","回転記号","Uw Rw' Fw2 Lw","3x3x3"
+"BLD wide turn sample","BLD","Uw' Fw Rw2","3x3x3 BLD"
