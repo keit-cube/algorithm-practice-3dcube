@@ -525,7 +525,7 @@
     }
 
 
-    /* v20: keep move history in a fixed-height panel and scroll inside it. */
+    /* v21: wrap move chips into rows inside a fixed-height, internally scrollable history panel. */
     .history-section {
       height: 184px !important;
       min-height: 184px !important;
@@ -542,28 +542,57 @@
       overflow-x: hidden !important;
       overflow-y: auto !important;
       display: flex !important;
-      flex-direction: column !important;
-      flex-wrap: nowrap !important;
-      align-items: stretch !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      align-items: flex-start !important;
       align-content: flex-start !important;
+      gap: 4px 5px !important;
+      white-space: normal !important;
       scrollbar-width: thin;
       overscroll-behavior: contain;
     }
-    .history-section .move-chip { flex: 0 0 auto; }
+    .history-section .move-chip {
+      display: inline-flex;
+      flex: 0 0 auto;
+      width: auto;
+      max-width: 100%;
+      white-space: nowrap;
+      text-align: center;
+    }
     .history-section .success-banner { flex: 0 0 auto; }
     @media (max-width:640px) {
       .history-section {
-        height: clamp(245px, 43dvh, 430px) !important;
-        min-height: clamp(245px, 43dvh, 430px) !important;
-        max-height: clamp(245px, 43dvh, 430px) !important;
+        /* Match the cube row height; the history content itself never expands the panel. */
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        align-self: stretch !important;
+      }
+      .history-section .move-list {
+        flex: 1 1 0 !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        align-content: flex-start !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        gap: 4px 4px !important;
+      }
+      .history-section .move-chip {
+        flex: 0 0 auto;
+        width: auto;
+        padding: 4px 4px;
+        font-size: 10px;
+        text-align: center;
       }
     }
     @media (max-width:370px) {
       .history-section {
-        height: clamp(230px, 42dvh, 360px) !important;
-        min-height: clamp(230px, 42dvh, 360px) !important;
-        max-height: clamp(230px, 42dvh, 360px) !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
       }
+      .history-section .move-chip { padding: 3px 4px; font-size: 9px; }
     }
   </style>
 </head>

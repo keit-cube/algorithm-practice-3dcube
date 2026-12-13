@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-v20-history-scroll-left-hedge";
+const CACHE_NAME = "cube-practice-offline-v21-history-wrap-fill-row";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;
