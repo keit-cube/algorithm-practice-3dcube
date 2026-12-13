@@ -1087,6 +1087,8 @@
       chip.textContent = move.replace(/'/g, "′");
       moveList.appendChild(chip);
     }
+    // Keep the newest move visible while older moves remain scrollable above.
+    moveList.scrollTop = moveList.scrollHeight;
   }
 
   const FACE_GEOMETRY = {

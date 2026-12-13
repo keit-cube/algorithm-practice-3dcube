@@ -524,6 +524,47 @@
       }
     }
 
+
+    /* v20: keep move history in a fixed-height panel and scroll inside it. */
+    .history-section {
+      height: 184px !important;
+      min-height: 184px !important;
+      max-height: 184px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    .history-section .status-line { flex: 0 0 auto; }
+    .history-section .move-list {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      flex-wrap: nowrap !important;
+      align-items: stretch !important;
+      align-content: flex-start !important;
+      scrollbar-width: thin;
+      overscroll-behavior: contain;
+    }
+    .history-section .move-chip { flex: 0 0 auto; }
+    .history-section .success-banner { flex: 0 0 auto; }
+    @media (max-width:640px) {
+      .history-section {
+        height: clamp(245px, 43dvh, 430px) !important;
+        min-height: clamp(245px, 43dvh, 430px) !important;
+        max-height: clamp(245px, 43dvh, 430px) !important;
+      }
+    }
+    @media (max-width:370px) {
+      .history-section {
+        height: clamp(230px, 42dvh, 360px) !important;
+        min-height: clamp(230px, 42dvh, 360px) !important;
+        max-height: clamp(230px, 42dvh, 360px) !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -798,7 +839,7 @@
               <div class="face-card combo-face-card" aria-label="左スレッジ系">
                 <div class="combo-pair-buttons">
                   <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F′ L′ F</span></button>
-                  <button class="combo-btn" type="button" data-sequence="F' L F L"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F′ L F L</span></button>
+                  <button class="combo-btn" type="button" data-sequence="F' L F L'"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F′ L F L′</span></button>
                 </div>
               </div>
               <div class="face-card combo-face-card" aria-label="右スレッジ系">

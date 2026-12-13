@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-v19-free-turns-face-cards";
+const CACHE_NAME = "cube-practice-offline-v20-history-scroll-left-hedge";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;
