@@ -1233,10 +1233,11 @@
     const setupText = $("newSetup").value.trim();
     const operationAText = $("newOperationA").value.trim();
     const operationBText = $("newOperationB").value.trim();
-    if (!setupText || !operationAText || !operationBText) {
-      throw new Error("セットアップ・操作A・操作Bをすべて入力してください。");
+    if (!operationAText || !operationBText) {
+      throw new Error("操作Aと操作Bを入力してください。セットアップは空欄でも登録できます。");
     }
-    const setup = parseAlgorithm(setupText);
+    // An empty setup is the identity sequence: A + B + A^-1 + B^-1.
+    const setup = setupText ? parseAlgorithm(setupText) : [];
     const operationA = parseAlgorithm(operationAText);
     const operationB = parseAlgorithm(operationBText);
     return [...setup, ...operationA, ...operationB, ...invertMoves(operationA), ...invertMoves(operationB), ...invertMoves(setup)];

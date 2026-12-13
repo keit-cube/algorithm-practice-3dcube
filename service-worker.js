@@ -1,4 +1,4 @@
-const CACHE_NAME = "cube-practice-offline-bld-commutator-v13";
+const CACHE_NAME = "cube-practice-offline-bld-commutator-v14";
 
 self.addEventListener("install", (event) => {
   const base = self.registration.scope;

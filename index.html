@@ -483,6 +483,33 @@
       .delete-algorithm-tools .search-input { width:100%; }
       .delete-algorithm-list { max-height:48dvh; }
     }
+    /* Keep the title and tool buttons on separate rows on narrow portrait screens. */
+    @media (max-width:640px) {
+      header {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr);
+        align-items:start;
+        justify-content:stretch;
+        gap:6px;
+        min-height:0;
+        margin-bottom:8px;
+      }
+      header .brand {
+        width:100%;
+        min-width:0;
+        flex:0 0 auto;
+      }
+      header .header-actions {
+        width:100%;
+        min-width:0;
+        display:flex;
+        align-items:center;
+        justify-content:flex-end;
+        flex-wrap:wrap;
+        gap:4px;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -578,7 +605,7 @@
               </div>
               <input id="newAlgorithm" type="text" placeholder="例：R U R' U R U2 R'" spellcheck="false">
               <div id="commutatorFields" class="commutator-fields">
-                <label class="commutator-field" for="newSetup">セットアップ<input id="newSetup" type="text" placeholder="例：U' R'" spellcheck="false" disabled></label>
+                <label class="commutator-field" for="newSetup">セットアップ（任意）<input id="newSetup" type="text" placeholder="例：U' R'" spellcheck="false" disabled></label>
                 <label class="commutator-field" for="newOperationA">操作A<input id="newOperationA" type="text" placeholder="例：R' D R" spellcheck="false" disabled></label>
                 <label class="commutator-field" for="newOperationB">操作B<input id="newOperationB" type="text" placeholder="例：U'" spellcheck="false" disabled></label>
               </div>
