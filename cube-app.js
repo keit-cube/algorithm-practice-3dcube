@@ -45,6 +45,7 @@
     { id: "sample-333-basic", puzzle: "3x3x3", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
     { id: "sample-333-sune", puzzle: "3x3x3", name: "Sune", category: "OLL", algorithm: "R U R' U R U2 R'" },
     { id: "sample-333-oll-cross", puzzle: "3x3x3", name: "OLL：クロス", category: "OLL", algorithm: "F R U R' U' F'" },
+    { id: "sample-333-bld-setup", puzzle: "3x3x3-bld", name: "BLD：基本例", category: "BLD", algorithm: "U' R' E R U R E' R" },
     { id: "sample-222-basic", puzzle: "2x2x2", name: "基本：右手4手", category: "基本", algorithm: "R U R' U'" },
     { id: "sample-222-sune", puzzle: "2x2x2", name: "Sune", category: "OLL相当", algorithm: "R U R' U R U2 R'" },
     { id: "sample-222-twist", puzzle: "2x2x2", name: "2×2練習手順", category: "基本", algorithm: "R U2 R' U' R U' R'" }
@@ -62,7 +63,7 @@
   const manageNotice = $("manageNotice");
 
   let algorithms = [];
-  let practiceSelections = { "3x3x3": new Set(), "2x2x2": new Set() };
+  let practiceSelections = { "3x3x3": new Set(), "3x3x3-bld": new Set(), "2x2x2": new Set() };
   let currentAlgorithm = null;
   let currentMode = "3x3x3";
   let inverseSetupMoves = [];
@@ -253,10 +254,18 @@
   }
 
   function normalizePuzzle(value, fallback = "3x3x3") {
-    const normalized = String(value ?? "").trim().toLowerCase().replaceAll("×", "x").replaceAll(" ", "");
+    const normalized = String(value ?? "").trim().toLowerCase()
+      .replaceAll("×", "x").replace(/[\s_\-]/g, "");
     if (["2x2", "2x2x2", "222", "2"].includes(normalized)) return "2x2x2";
+    if (["3x3x3bld", "3x3bld", "333bld", "3bld", "bld"].includes(normalized)) return "3x3x3-bld";
     if (["3x3", "3x3x3", "333", "3", ""].includes(normalized)) return normalized ? "3x3x3" : fallback;
-    throw new Error(`対象モード「${value}」は認識できません。3x3x3 または 2x2x2 を指定してください。`);
+    throw new Error(`対象モード「${value}」は認識できません。3x3x3、3x3x3 BLD、または2x2x2を指定してください。`);
+  }
+
+  function puzzleLabel(puzzle) {
+    if (puzzle === "2x2x2") return "2×2×2";
+    if (puzzle === "3x3x3-bld") return "3×3×3 BLD";
+    return "3×3×3";
   }
 
   function skipWhitespace(input, index) {
@@ -359,15 +368,15 @@
       const sign = baseSpec.layers[0];
       spec = { ...baseSpec, layers: size === "2x2x2" ? allLayers : [sign, 0] };
     } else if (base === "M") {
-      if (size !== "3x3x3") throw new Error("M回転は3×3×3のみ対応しています。");
+      if (size === "2x2x2") throw new Error("M回転は3×3×3系モードのみ対応しています。");
       // MES convention: M turns in the same direction as L.
       spec = { axis: "x", layers: [0], quarter: 1 };
     } else if (base === "E") {
-      if (size !== "3x3x3") throw new Error("E回転は3×3×3のみ対応しています。");
+      if (size === "2x2x2") throw new Error("E回転は3×3×3系モードのみ対応しています。");
       // E turns in the same direction as D.
       spec = { axis: "y", layers: [0], quarter: 1 };
     } else if (base === "S") {
-      if (size !== "3x3x3") throw new Error("S回転は3×3×3のみ対応しています。");
+      if (size === "2x2x2") throw new Error("S回転は3×3×3系モードのみ対応しています。");
       // S turns in the same direction as F.
       spec = { axis: "z", layers: [0], quarter: -1 };
     } else if (base === "x") spec = { axis: "x", layers: allLayers, quarter: -1 }; // like R
@@ -517,11 +526,12 @@
       console.warn("練習手順の選択状態を読み込めませんでした", error);
     }
 
-    for (const mode of ["3x3x3", "2x2x2"]) {
+    for (const mode of ["3x3x3", "3x3x3-bld", "2x2x2"]) {
       const validIds = new Set(algorithms.filter((item) => item.puzzle === mode).map((item) => item.id));
+      // Existing saved selections predate BLD; preselect the new BLD example once.
       const source = saved && Array.isArray(saved[mode])
         ? saved[mode]
-        : (!saved ? [...validIds].slice(0, 1) : []);
+        : ((!saved || mode === "3x3x3-bld") ? [...validIds].slice(0, 1) : []);
       practiceSelections[mode] = new Set(source.filter((id) => validIds.has(id)));
     }
     savePracticeSelections();
@@ -531,6 +541,7 @@
     try {
       const data = {
         "3x3x3": [...practiceSelections["3x3x3"]],
+        "3x3x3-bld": [...practiceSelections["3x3x3-bld"]],
         "2x2x2": [...practiceSelections["2x2x2"]]
       };
       localStorage.setItem(PRACTICE_SELECTION_STORAGE_KEY, JSON.stringify(data));
@@ -591,7 +602,7 @@
       name.textContent = item.name;
       const meta = document.createElement("span");
       meta.className = "practice-item-meta";
-      meta.textContent = `${item.category || "その他"} · ${item.puzzle === "3x3x3" ? "3×3×3" : "2×2×2"}`;
+      meta.textContent = `${item.category || "その他"} · ${puzzleLabel(item.puzzle)}`;
       const alg = document.createElement("span");
       alg.className = "practice-item-alg";
       alg.textContent = item.algorithm;
@@ -608,7 +619,7 @@
   function updateDataCounts() {
     const target = $("dataCounts");
     if (!target) return;
-    target.textContent = `3×3×3：${algorithms.filter((item) => item.puzzle === "3x3x3").length}件 / 2×2×2：${algorithms.filter((item) => item.puzzle === "2x2x2").length}件`;
+    target.textContent = `3×3×3：${algorithms.filter((item) => item.puzzle === "3x3x3").length}件 / 3×3×3 BLD：${algorithms.filter((item) => item.puzzle === "3x3x3-bld").length}件 / 2×2×2：${algorithms.filter((item) => item.puzzle === "2x2x2").length}件`;
   }
 
   function chooseVisibleAlgorithms() {
@@ -718,12 +729,13 @@
 
   function setModeUI() {
     $("mode333").classList.toggle("active", currentMode === "3x3x3");
+    $("mode333bld").classList.toggle("active", currentMode === "3x3x3-bld");
     $("mode222").classList.toggle("active", currentMode === "2x2x2");
-    $("puzzleEyebrow").textContent = `3D CUBE · ${currentMode === "3x3x3" ? "3×3×3" : "2×2×2"}`;
+    $("puzzleEyebrow").textContent = `3D CUBE · ${puzzleLabel(currentMode)}`;
     $("newPuzzle").value = currentMode;
     document.querySelectorAll('[data-slice-move="true"]').forEach((button) => {
-      button.disabled = currentMode !== "3x3x3";
-      button.title = button.disabled ? "M/E/S回転は3×3×3のみ対応しています" : "";
+      button.disabled = currentMode === "2x2x2";
+      button.title = button.disabled ? "M/E/S回転は3×3×3系モードのみ対応しています" : "";
     });
   }
 
@@ -920,7 +932,15 @@
       // Validate each move against the selected puzzle before storing it.
       const testState = makeSolvedState(currentMode);
       for (const move of parsed) applyMove(testState, move, currentMode);
-      inverseSetupMoves = invertMoves(parsed);
+      const coreScramble = invertMoves(parsed);
+      if (selected.puzzle === "3x3x3-bld") {
+        // BLD practice keeps the exact setup sequence; no random U adjustment.
+        inverseSetupMoves = coreScramble;
+      } else {
+        // Independently add none / U / U' / U2 at both ends, each at 25%.
+        const randomAuf = () => ["", "U", "U'", "U2"][Math.floor(Math.random() * 4)];
+        inverseSetupMoves = [randomAuf(), ...coreScramble, randomAuf()].filter(Boolean);
+      }
       // Build once now to catch any unsupported inverse move as well.
       buildCurrentState();
       $("algorithmName").textContent = `${selected.name} · ${selected.category || "その他"}`;
@@ -1054,17 +1074,37 @@
     updateAfterMove();
   }
 
+  function getMovesForAlgorithmRegistration() {
+    if (!$("commutatorMode").checked) return parseAlgorithm($("newAlgorithm").value.trim());
+    const setupText = $("newSetup").value.trim();
+    const operationAText = $("newOperationA").value.trim();
+    const operationBText = $("newOperationB").value.trim();
+    if (!setupText || !operationAText || !operationBText) {
+      throw new Error("セットアップ・操作A・操作Bをすべて入力してください。");
+    }
+    const setup = parseAlgorithm(setupText);
+    const operationA = parseAlgorithm(operationAText);
+    const operationB = parseAlgorithm(operationBText);
+    return [...setup, ...operationA, ...operationB, ...invertMoves(operationA), ...invertMoves(operationB), ...invertMoves(setup)];
+  }
+
+  function updateCommutatorFormState() {
+    const enabled = $("commutatorMode").checked;
+    $("newAlgorithm").disabled = enabled;
+    for (const id of ["newSetup", "newOperationA", "newOperationB"]) $(id).disabled = !enabled;
+    $("commutatorFields").classList.toggle("commutator-fields-disabled", !enabled);
+  }
+
   function addAlgorithm() {
     const name = $("newName").value.trim();
     const category = $("newCategory").value.trim() || "その他";
-    const algorithm = $("newAlgorithm").value.trim();
     const puzzle = normalizePuzzle($("newPuzzle").value);
-    if (!name || !algorithm) {
-      setNotice("手順名とアルゴリズムを入力してください。", true);
+    if (!name) {
+      setNotice("手順名を入力してください。", true);
       return;
     }
     try {
-      const moves = parseAlgorithm(algorithm);
+      const moves = getMovesForAlgorithmRegistration();
       const testState = makeSolvedState(puzzle);
       for (const move of moves) applyMove(testState, move, puzzle);
       const normalized = moves.join(" ");
@@ -1082,7 +1122,12 @@
       $("newName").value = "";
       $("newCategory").value = "";
       $("newAlgorithm").value = "";
-      setNotice(`${puzzle === "3x3x3" ? "3×3×3" : "2×2×2"}の手順を登録しました。現在のモードの登録数：${algorithms.filter((a) => a.puzzle === puzzle).length}件`);
+      $("newSetup").value = "";
+      $("newOperationA").value = "";
+      $("newOperationB").value = "";
+      $("commutatorMode").checked = false;
+      updateCommutatorFormState();
+      setNotice(`${puzzleLabel(puzzle)}の手順を登録しました。現在のモードの登録数：${algorithms.filter((a) => a.puzzle === puzzle).length}件`);
     } catch (error) {
       setNotice(`登録できません：${error.message}`, true);
     }
@@ -1192,7 +1237,7 @@
       renderPracticeChecklist();
       updateDataCounts();
       const errorSummary = errors.length ? `、エラー ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
-      setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
+      setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 3×3×3 BLD ${algorithms.filter((a) => a.puzzle === "3x3x3-bld").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
     } catch (error) {
       setNotice(`読み込みできません：${error.message}`, true);
     } finally {
@@ -1204,6 +1249,7 @@
     const csv = [
       "name,category,algorithm,puzzle",
       '"OLL Sune",OLL,"R U R\' U R U2 R\'",3x3x3',
+      '"BLD Basic",BLD,"U\' R\' E R U R E\' R",3x3x3 BLD',
       '"2x2 Sune",OLL,"R U R\' U R U2 R\'",2x2x2'
     ].join("\r\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
@@ -1291,6 +1337,7 @@
       algorithms = [...DEFAULT_ALGORITHMS, ...readSavedAlgorithms()];
       loadPracticeSelections();
       initializeCubeSettingsControls();
+      updateCommutatorFormState();
       initializeCameraControls();
       const extraTurns = $("extraTurns");
       if (extraTurns) extraTurns.open = true;
@@ -1376,7 +1423,9 @@
 
   $("solvedStateButton").addEventListener("click", restoreSolvedState);
   $("mode333").addEventListener("click", () => switchMode("3x3x3"));
+  $("mode333bld").addEventListener("click", () => switchMode("3x3x3-bld"));
   $("mode222").addEventListener("click", () => switchMode("2x2x2"));
+  $("commutatorMode").addEventListener("change", updateCommutatorFormState);
   $("undoButton").addEventListener("click", undoMove);
   $("viewResetButton").addEventListener("click", resetCameraView);
   $("controlsPanel").addEventListener("click", (event) => {

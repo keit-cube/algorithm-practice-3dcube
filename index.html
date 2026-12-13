@@ -378,6 +378,24 @@
     .combo-btn { min-width:0; min-height:42px; padding:6px 4px; border:1px solid #405875; border-radius:8px; background:#20324a; color:#f2f7ff; font-size:12px; font-weight:750; line-height:1.25; cursor:pointer; }
     .combo-btn:hover { background:#2c4a6c; border-color:#76bfff; }
     .combo-btn:focus-visible { outline:2px solid #8bd0ff; outline-offset:2px; }
+
+    .settings-mode-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .settings-mode-row .mode-btn { padding:9px 6px; font-size:12px; }
+    .algorithm-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+    .algorithm-label-row .form-label { margin:0; }
+    .commutator-toggle { display:flex; align-items:center; gap:7px; font-size:11px; color:#cfe0f4; white-space:nowrap; }
+    .commutator-toggle input { width:17px; height:17px; accent-color:#67b7ff; }
+    .commutator-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:9px; }
+    .commutator-field { display:grid; gap:5px; min-width:0; color:var(--muted); font-size:11px; }
+    .commutator-field input { min-width:0; width:100%; padding:9px 8px; }
+    .commutator-fields-disabled { opacity:.46; }
+    .commutator-hint { margin-top:6px; }
+    .combo-name, .combo-alg { display:block; }
+    .combo-name { font-weight:750; }
+    .combo-alg { margin-top:2px; color:#a9c9e8; font-size:10px; font-weight:650; white-space:nowrap; }
+    .face-card { padding:7px; }
+    .turns .turn-btn { min-height:38px; }
+    .extra-grid .face-card { padding:6px; }
     @media (max-width:640px) {
       .layout {
         grid-template-columns:minmax(0,1fr) minmax(88px,27%);
@@ -418,9 +436,15 @@
       .history-section .success-banner { font-size:9px; padding:5px; overflow-wrap:anywhere; }
       .combo-section { grid-area:combos; margin-top:7px; }
       .controls { grid-template-areas:"title" "mainmoves" "combos" "undo" "extras"; }
-      .combo-heading { font-size:10px; margin-bottom:4px; }
       .combo-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
-      .combo-btn { min-height:39px; padding:4px 2px; font-size:10px; line-height:1.15; overflow-wrap:anywhere; }
+      .combo-btn { min-height:44px; padding:4px 2px; font-size:10px; line-height:1.1; overflow-wrap:anywhere; }
+      .combo-alg { font-size:8px; }
+      .face-top { display:none; }
+      .turns .turn-btn { min-height:38px; font-size:12px; }
+      .commutator-fields { gap:5px; }
+      .commutator-field { font-size:9px; }
+      .commutator-field input { font-size:10px; padding:7px 5px; }
+      .settings-mode-row .mode-btn { font-size:10px; padding:7px 3px; }
     }
     @media (max-width:370px) {
       .layout { grid-template-columns:minmax(0,1fr) minmax(78px,26%); }
@@ -428,7 +452,7 @@
       .panel-head-actions .status { font-size:8px; }
       #viewer { height:clamp(230px,42dvh,360px); min-height:230px; }
       .history-section { min-height:230px; }
-      .combo-btn { font-size:9px; min-height:37px; }
+      .combo-btn { font-size:9px; min-height:42px; }
     }
   </style>
 </head>
@@ -460,6 +484,7 @@
           <h3>キューブモード</h3>
           <div class="mode-row settings-mode-row">
             <button id="mode333" class="mode-btn active" type="button" data-mode="3x3x3">3×3×3</button>
+            <button id="mode333bld" class="mode-btn" type="button" data-mode="3x3x3-bld">3×3×3 BLD</button>
             <button id="mode222" class="mode-btn" type="button" data-mode="2x2x2">2×2×2</button>
           </div>
         </div>
@@ -512,12 +537,22 @@
               <label class="form-label" for="newPuzzle">対象モード</label>
               <select id="newPuzzle">
                 <option value="3x3x3">3×3×3</option>
+                <option value="3x3x3-bld">3×3×3 BLD</option>
                 <option value="2x2x2">2×2×2</option>
               </select>
             </div>
             <div class="wide">
-              <label class="form-label" for="newAlgorithm">解法アルゴリズム</label>
+              <div class="algorithm-label-row">
+                <label class="form-label" for="newAlgorithm">手順</label>
+                <label class="commutator-toggle" for="commutatorMode"><span>コミュテーター表記で登録</span><input id="commutatorMode" type="checkbox"></label>
+              </div>
               <input id="newAlgorithm" type="text" placeholder="例：R U R' U R U2 R'" spellcheck="false">
+              <div id="commutatorFields" class="commutator-fields">
+                <label class="commutator-field" for="newSetup">セットアップ<input id="newSetup" type="text" placeholder="例：U' R'" spellcheck="false" disabled></label>
+                <label class="commutator-field" for="newOperationA">操作A<input id="newOperationA" type="text" placeholder="例：R' D R" spellcheck="false" disabled></label>
+                <label class="commutator-field" for="newOperationB">操作B<input id="newOperationB" type="text" placeholder="例：U'" spellcheck="false" disabled></label>
+              </div>
+              <p class="hint commutator-hint">登録順：セットアップ → A → B → Aの逆 → Bの逆 → セットアップの逆</p>
             </div>
           </div>
           <div class="form-actions">
@@ -536,7 +571,7 @@
       <div class="settings-dialog-body">
         <div class="settings-block">
           <h3>登録済み手順</h3>
-          <p id="dataCounts" class="settings-note">3×3×3：0件 / 2×2×2：0件</p>
+          <p id="dataCounts" class="settings-note">3×3×3：0件 / 3×3×3 BLD：0件 / 2×2×2：0件</p>
           <div class="form-actions">
             <button id="exportButton" class="btn small" type="button">JSONを書き出す</button>
             <label class="btn small" for="importFile">JSON / CSVを読み込む</label>
@@ -626,41 +661,34 @@
           </div>
           <div class="face-grid" id="faceGrid">
             <div class="face-card" data-main-face="U">
-              <div class="face-top"><span class="face-name">U</span><span class="face-desc">上面</span></div>
               <div class="turns"><button class="turn-btn" data-move="U">U</button><button class="turn-btn" data-move="U'">U′</button><button class="turn-btn" data-move="U2">U2</button></div>
             </div>
             <div class="face-card" data-main-face="D">
-              <div class="face-top"><span class="face-name">D</span><span class="face-desc">下面</span></div>
               <div class="turns"><button class="turn-btn" data-move="D">D</button><button class="turn-btn" data-move="D'">D′</button><button class="turn-btn" data-move="D2">D2</button></div>
             </div>
             <div class="face-card" data-main-face="R">
-              <div class="face-top"><span class="face-name">R</span><span class="face-desc">右面</span></div>
               <div class="turns"><button class="turn-btn" data-move="R">R</button><button class="turn-btn" data-move="R'">R′</button><button class="turn-btn" data-move="R2">R2</button></div>
             </div>
             <div class="face-card" data-main-face="L">
-              <div class="face-top"><span class="face-name">L</span><span class="face-desc">左面</span></div>
               <div class="turns"><button class="turn-btn" data-move="L">L</button><button class="turn-btn" data-move="L'">L′</button><button class="turn-btn" data-move="L2">L2</button></div>
             </div>
             <div class="face-card" data-main-face="F">
-              <div class="face-top"><span class="face-name">F</span><span class="face-desc">前面</span></div>
               <div class="turns"><button class="turn-btn" data-move="F">F</button><button class="turn-btn" data-move="F'">F′</button><button class="turn-btn" data-move="F2">F2</button></div>
             </div>
             <div class="face-card" data-main-face="B">
-              <div class="face-top"><span class="face-name">B</span><span class="face-desc">後面</span></div>
               <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B′</button><button class="turn-btn" data-move="B2">B2</button></div>
             </div>
           </div>
           <div class="combo-section" aria-label="連続回転">
-            <div class="combo-heading">連続回転</div>
             <div class="combo-grid">
-              <button class="combo-btn" type="button" data-sequence="L' U' L U">左セクシー</button>
-              <button class="combo-btn" type="button" data-sequence="U' L' U L">左逆セクシー</button>
-              <button class="combo-btn" type="button" data-sequence="R U R' U'">右セクシー</button>
-              <button class="combo-btn" type="button" data-sequence="U R U' R'">右逆セクシー</button>
-              <button class="combo-btn" type="button" data-sequence="L F' L' F">左スレッジ</button>
-              <button class="combo-btn" type="button" data-sequence="F' L F L">左ヘッジ</button>
-              <button class="combo-btn" type="button" data-sequence="R' F R F'">右スレッジ</button>
-              <button class="combo-btn" type="button" data-sequence="F R' F' R">右ヘッジ</button>
+              <button class="combo-btn" type="button" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L′ U′ L U</span></button>
+              <button class="combo-btn" type="button" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U′ L′ U L</span></button>
+              <button class="combo-btn" type="button" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R′ U′</span></button>
+              <button class="combo-btn" type="button" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U′ R′</span></button>
+              <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F′ L′ F</span></button>
+              <button class="combo-btn" type="button" data-sequence="F' L F L"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F′ L F L</span></button>
+              <button class="combo-btn" type="button" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R′ F R F′</span></button>
+              <button class="combo-btn" type="button" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R′ F′ R</span></button>
             </div>
           </div>
           <div class="bottom-actions">
@@ -671,28 +699,22 @@
             <div class="extra-grid">
               <div class="control-subhead">中列回転（3×3×3のみ）</div>
               <div class="face-card">
-                <div class="face-top"><span class="face-name">M</span><span class="face-desc">左右の中央列・Lと同方向</span></div>
                 <div class="turns"><button class="turn-btn" data-move="M" data-slice-move="true">M</button><button class="turn-btn" data-move="M'" data-slice-move="true">M′</button><button class="turn-btn" data-move="M2" data-slice-move="true">M2</button></div>
               </div>
               <div class="face-card">
-                <div class="face-top"><span class="face-name">E</span><span class="face-desc">上下の中央列・Dと同方向</span></div>
                 <div class="turns"><button class="turn-btn" data-move="E" data-slice-move="true">E</button><button class="turn-btn" data-move="E'" data-slice-move="true">E′</button><button class="turn-btn" data-move="E2" data-slice-move="true">E2</button></div>
               </div>
               <div class="face-card">
-                <div class="face-top"><span class="face-name">S</span><span class="face-desc">前後の中央列・Fと同方向</span></div>
                 <div class="turns"><button class="turn-btn" data-move="S" data-slice-move="true">S</button><button class="turn-btn" data-move="S'" data-slice-move="true">S′</button><button class="turn-btn" data-move="S2" data-slice-move="true">S2</button></div>
               </div>
               <div class="control-subhead">キューブの持ち替え</div>
               <div class="face-card">
-                <div class="face-top"><span class="face-name">x</span><span class="face-desc">Rと同方向に全体回転</span></div>
                 <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x′</button><button class="turn-btn" data-move="x2">x2</button></div>
               </div>
               <div class="face-card">
-                <div class="face-top"><span class="face-name">y</span><span class="face-desc">Uと同方向に全体回転</span></div>
                 <div class="turns"><button class="turn-btn" data-move="y">y</button><button class="turn-btn" data-move="y'">y′</button><button class="turn-btn" data-move="y2">y2</button></div>
               </div>
               <div class="face-card">
-                <div class="face-top"><span class="face-name">z</span><span class="face-desc">Fと同方向に全体回転</span></div>
                 <div class="turns"><button class="turn-btn" data-move="z">z</button><button class="turn-btn" data-move="z'">z′</button><button class="turn-btn" data-move="z2">z2</button></div>
               </div>
             </div>
