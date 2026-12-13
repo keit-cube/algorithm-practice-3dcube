@@ -15,15 +15,6 @@
 - JSONファイルを読み込む
 - 「手順追加」から1件ずつ登録する
 
-以前のバージョンに組み込まれていた `sample-` で始まるサンプルIDの手順も、読み込み対象から除外します。一方、ユーザーが追加した手順・設定は可能な限り引き継ぎます。
-
-### GitHub Pagesへの配置
-
-1. ZIPを解凍します。
-2. 下記の6ファイルをGitHubリポジトリの最上位（root）に配置します。
-3. GitHubの **Settings → Pages** で `Deploy from a branch`、`main`、`/(root)` を指定します。
-4. 公開URLをオンライン状態で一度開き、アプリとオフラインキャッシュを読み込ませます。
-
 ファイル一覧：
 
 - `index.html` — 画面・スタイル
@@ -210,7 +201,7 @@ CSVのヘッダーは次の形式です。
 ```csv
 name,category,algorithm,puzzle
 "OLL Sune","OLL","R U R' U R U2 R'","3x3x3"
-"BLD Basic","BLD","U' R' E R U R E' R","3x3x3 BLD"
+"BLD Edge","BLD","U' R' E R U R' E' R","3x3x3 BLD"
 "2x2 Sune","OLL","R U R' U R U2 R'","2x2x2"
 ```
 
