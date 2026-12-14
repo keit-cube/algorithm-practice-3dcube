@@ -1529,8 +1529,39 @@
     anchor.href = url;
     anchor.download = "cube-practice-algorithms.json";
     anchor.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNotice(`${algorithms.length}件の手順を書き出しました。`);
+  }
+
+  function escapeCsvField(value) {
+    const text = String(value ?? "");
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }
+
+  function exportAlgorithmsCsv() {
+    // The expanded algorithm is kept in the algorithm column. Optional
+    // commutator columns preserve the original setup/A/B entry when present.
+    const rows = [["name", "category", "algorithm", "puzzle", "setup", "operationA", "operationB"]];
+    for (const item of algorithms) {
+      rows.push([
+        item.name,
+        item.category || "その他",
+        item.algorithm,
+        item.puzzle,
+        item.commutator?.setup || "",
+        item.commutator?.operationA || "",
+        item.commutator?.operationB || ""
+      ]);
+    }
+    const csv = rows.map((row) => row.map(escapeCsvField).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "cube-practice-algorithms.csv";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice(`${algorithms.length}件の手順をCSVで書き出しました。`);
   }
 
   function parseCSV(text, options = {}) {
@@ -1563,14 +1594,23 @@
     const categoryCol = findColumn("category", "分類", "カテゴリ");
     const algCol = findColumn("algorithm", "alg", "手順", "アルゴリズム");
     const puzzleCol = findColumn("puzzle", "mode", "サイズ", "対象モード");
+    const setupCol = findColumn("setup", "セットアップ");
+    const operationACol = findColumn("operationa", "操作a");
+    const operationBCol = findColumn("operationb", "操作b");
     if (nameCol < 0 || algCol < 0) throw new Error("CSVのヘッダーに name と algorithm が必要です。");
     if (nonEmptyRows.length === 1 && allowHeaderOnly) return [];
-    return nonEmptyRows.slice(1).map((r) => ({
-      name: r[nameCol] ?? "",
-      category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
-      algorithm: r[algCol] ?? "",
-      puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : fallbackPuzzle
-    }));
+    return nonEmptyRows.slice(1).map((r) => {
+      const operationA = operationACol >= 0 ? String(r[operationACol] ?? "").trim() : "";
+      const operationB = operationBCol >= 0 ? String(r[operationBCol] ?? "").trim() : "";
+      const setup = setupCol >= 0 ? String(r[setupCol] ?? "").trim() : "";
+      return {
+        name: r[nameCol] ?? "",
+        category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
+        algorithm: r[algCol] ?? "",
+        puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : fallbackPuzzle,
+        ...(operationA && operationB ? { commutator: { setup, operationA, operationB } } : {})
+      };
+    });
   }
 
   function isDuplicate(candidate, existingItems) {
@@ -1873,6 +1913,7 @@
   });
   $("addAlgorithmButton").addEventListener("click", addAlgorithm);
   $("exportButton").addEventListener("click", exportAlgorithms);
+  $("exportCsvButton").addEventListener("click", exportAlgorithmsCsv);
   $("csvTemplateButton").addEventListener("click", downloadCsvTemplate);
   $("importFile").addEventListener("change", (event) => {
     const file = event.target.files?.[0];

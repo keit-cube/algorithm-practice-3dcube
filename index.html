@@ -130,6 +130,7 @@
     .form-grid .wide { grid-column:1/-1; }
     .form-label { display:block; color:var(--muted); font-size:11px; margin:0 0 6px; }
     .form-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .add-algorithm-backup-note { flex:1 1 240px; align-self:center; color:var(--muted); font-size:10px; line-height:1.5; }
     .hint { color:#8fa2ba; font-size:10px; line-height:1.6; margin:10px 0 0; }
     .settings-panel { margin-top: 8px; border:1px solid var(--line); border-radius:12px; background:rgba(16,26,41,.72); overflow:hidden; }
     .settings-panel > summary { cursor:pointer; padding:13px 15px; color:#cfe0f4; font-size:12px; font-weight:750; list-style:none; }
@@ -725,6 +726,7 @@
           </div>
           <div class="form-actions">
             <button id="addAlgorithmButton" class="btn primary small" type="button">手順を登録</button>
+            <span class="add-algorithm-backup-note">※ブラウザのキャッシュが削除されると手動登録した手順が消えてしまうため、定期的なバックアップをお勧めします</span>
           </div>
           <div id="addNotice" class="notice" aria-live="polite"></div>
         </div>
@@ -768,11 +770,12 @@
           <p id="dataCounts" class="settings-note">3×3×3：0件 / 3×3×3 BLD：0件 / 2×2×2：0件</p>
           <div class="form-actions">
             <button id="exportButton" class="btn small" type="button">JSONを書き出す</button>
+            <button id="exportCsvButton" class="btn small" type="button">CSVを書き出す</button>
             <label class="btn small" for="importFile">JSON / CSVを読み込む</label>
             <button id="csvTemplateButton" class="btn small ghost" type="button">CSV見本</button>
             <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" hidden>
           </div>
-          <p class="hint">JSONまたはCSVを一括読み込みできます。通常のCSV列は <code>name,category,algorithm,puzzle</code> です。登録データはこのブラウザに保存されます。</p>
+          <p class="hint">JSONまたはCSVで登録済み手順を書き出し・読み込みできます。CSVの基本列は <code>name,category,algorithm,puzzle</code> で、コミュテーター表記のバックアップには <code>setup,operationA,operationB</code> の追加列も使用します。登録データはこのブラウザに保存されます。</p>
           <div class="settings-block default-csv-block">
             <h3>初期登録手順を再読み込み</h3>
             <p class="hint">初期手順CSVを再読み込みします。読み込み後はブラウザに保存され、オフラインでも利用できます。</p>
