@@ -110,6 +110,12 @@
     .turn-btn:focus-visible, .btn:focus-visible { outline:2px solid #8bd0ff; outline-offset:2px; }
     .bottom-actions { display:flex; gap:8px; margin-top:13px; }
     .bottom-actions .btn { flex:1; }
+    /* Reveal the active algorithm only when the user requests it. */
+    .algorithm-section { display:none !important; }
+    .history-tools-column { display:flex; flex-direction:column; gap:8px; min-width:0; }
+    .current-algorithm-action { display:flex; justify-content:flex-end; padding:0 20px 12px; }
+    .current-algorithm-action .btn { min-width:160px; }
+
     .algorithm { color:#b8c9de; font-size:12px; line-height:1.7; word-break:break-word; }
     .algorithm strong { color:#edf5ff; font-weight:700; }
     .success-banner { display:none; margin-top:12px; border:1px solid #2c9f78; border-radius:11px; padding:12px 14px; background:#123c35; color:#c5ffe9; font-size:13px; font-weight:750; }
@@ -252,7 +258,7 @@
       .layout > .panel { display: contents; }
       .layout > .panel:first-child > .panel-head { grid-area: mobile-status; }
       .layout > .panel:first-child > .cube-area { grid-area: mobile-cube; }
-      .layout > .panel:first-child > .history-section { grid-area: mobile-history; }
+      .layout > .panel:first-child > .history-tools-column { grid-area: mobile-history; }
       .layout > .panel:first-child > .algorithm-section { grid-area: mobile-algorithm; display: none; }
       .layout > .panel:nth-child(2) > .selection-section { grid-area: mobile-selector; }
       .layout > .panel:nth-child(2) > .controls { grid-area: mobile-controls; }
@@ -419,11 +425,20 @@
       }
       .layout > .panel:first-child > .panel-head { grid-area:mobile-status; }
       .layout > .panel:first-child > .cube-area { grid-area:mobile-cube; min-width:0; }
-      .layout > .panel:first-child > .history-section {
+      .layout > .panel:first-child > .history-tools-column {
         grid-area:mobile-history; min-width:0; min-height:100%; height:100%;
-        display:flex; flex-direction:column; overflow:hidden;
+        display:flex; flex-direction:column; gap:5px; overflow:hidden;
       }
       .layout > .panel:first-child > .algorithm-section { grid-area:mobile-algorithm; display:none; }
+      .history-tools-column { height:100%; min-height:0; gap:5px; }
+      .history-tools-column .history-section {
+        flex:1 1 0; min-height:0 !important; height:auto !important; max-height:none !important;
+      }
+      .current-algorithm-action { flex:0 0 auto; justify-content:stretch; padding:0; }
+      .current-algorithm-action .btn {
+        width:100%; min-width:0; min-height:34px; padding:5px 3px;
+        font-size:9px; line-height:1.25; white-space:normal;
+      }
       .layout > .panel:nth-child(2) > .selection-section { grid-area:mobile-selector; }
       .layout > .panel:nth-child(2) > .controls { grid-area:mobile-controls; }
       .selection-section { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"practice" "actions"; gap:5px; }
@@ -769,6 +784,19 @@
       </div>
     </dialog>
 
+    <dialog id="currentAlgorithmDialog" class="settings-dialog" aria-labelledby="currentAlgorithmDialogTitle">
+      <div class="settings-dialog-head">
+        <h2 id="currentAlgorithmDialogTitle">現在の手順</h2>
+        <button id="closeCurrentAlgorithmDialogButton" class="btn ghost settings-dialog-close" type="button" aria-label="現在の手順を閉じる">×</button>
+      </div>
+      <div class="settings-dialog-body">
+        <div class="algorithm">
+          <strong id="currentAlgorithmDialogName"></strong><br>
+          <span id="currentAlgorithmDialogText"></span>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="practiceSelectionDialog" class="settings-dialog practice-dialog" aria-labelledby="practiceSelectionDialogTitle">
       <div class="settings-dialog-head">
         <h2 id="practiceSelectionDialogTitle">練習する手順を選択</h2>
@@ -808,15 +836,20 @@
           <div id="viewer" aria-label="3Dルービックキューブ"><canvas id="cubeCanvas" aria-label="3Dルービックキューブの表示">Canvasに対応したブラウザで表示してください。</canvas></div>
           <div class="cube-help"><span>面の回転は下のボタンで操作 · ドラッグで視点変更</span><button id="viewResetButton" class="btn small ghost" type="button" title="視点だけをドラッグ前の向きに戻します。キューブの回転状態は保持します。">視点リセット</button></div>
         </div>
-        <div class="section history-section">
-          <div class="status-line">
-            <h3 class="section-title" style="margin:0">操作履歴</h3>
-            <span class="moves-count"><span id="moveCount">0</span> moves</span>
+        <div class="history-tools-column">
+          <div class="section history-section">
+            <div class="status-line">
+              <h3 class="section-title" style="margin:0">操作履歴</h3>
+              <span class="moves-count"><span id="moveCount">0</span> moves</span>
+            </div>
+            <div id="moveList" class="move-list"><span class="empty-moves">まだ操作していません</span></div>
+            <div id="successBanner" class="success-banner" role="status">🎉 COMPLETE! キューブが完成しました。</div>
           </div>
-          <div id="moveList" class="move-list"><span class="empty-moves">まだ操作していません</span></div>
-          <div id="successBanner" class="success-banner" role="status">🎉 COMPLETE! キューブが完成しました。</div>
+          <div class="current-algorithm-action">
+            <button id="showCurrentAlgorithmButton" class="btn small" type="button" aria-haspopup="dialog" aria-controls="currentAlgorithmDialog">現在の手順を表示</button>
+          </div>
         </div>
-        <div class="section algorithm-section">
+        <div class="section algorithm-section" hidden aria-hidden="true">
           <h3 class="section-title">選択中の手順</h3>
           <div class="algorithm"><strong id="algorithmName">読み込み中</strong><br><span id="algorithmText"></span></div>
         </div>
