@@ -118,6 +118,46 @@ U-perm b,PLL,M2 U' M U2 M' U' M2,3x3x3
 V-perm,PLL,R' U R U' R' Fw' U' R U2 R' U' R U' R' Fw R,3x3x3
 Y-perm,PLL,F R U' R' U' R U R' F' R U R' U' R' F R F',3x3x3
 Z-perm,PLL,M' U M2 U M2 U M' U2 M2,3x3x3
+H 1,COLL,R U R' U R U' R' U R U2 R',3x3x3
+H 2,COLL,F R U R' U' R U R' U' R U R' U' F',3x3x3
+H 3,COLL,F R U' R' U R U2 R' U' R U R' U' F',3x3x3
+H 4,COLL,R U R' U R U L' U R' U' L,3x3x3
+Pi 1,COLL,R U2 R2 U' R2 U' R2 U2 R,3x3x3
+Pi 2,COLL,R2 D' R U R' D R U R U' R' U R U R' U R,3x3x3
+Pi 3,COLL,R U' L' U R' U L U L' U L,3x3x3
+Pi 4,COLL,R' U' F' R U R' U' R' F R2 U2 R' U2 R,3x3x3
+Pi 5,COLL,R U R' U' R' F R2 U R' U' R U R' U' F',3x3x3
+Pi 6,COLL,F U R U' R' U R U' R2 F' R U R U' R',3x3x3
+U 1,COLL,R2 D' R U R' D R U R U' R' U' R,3x3x3
+U 2,COLL,R' U R U' x' U L' U L U2 R U' R' U x,3x3x3
+U 3,COLL,R' F2 R U2 R U2 R' F2 R U2 R',3x3x3
+U 4,COLL,R U R' U R U2 R2 U' R U' R' U2 R,3x3x3
+U 5,COLL,R2 D' R U2 R' D R U2 R,3x3x3
+U 6,COLL,R2 D R' U2 R D' R' U2 R',3x3x3
+L 1,COLL,F R' F' Rw U R U' Rw',3x3x3
+L 2,COLL,F' Rw U R' U' Rw' F R,3x3x3
+L 3,COLL,R' U2 R' D' R U2 R' D R2,3x3x3
+L 4,COLL,R U2 R D R' U2 R D' R2,3x3x3
+L 5,COLL,Rw U2 R2 F R F' R U2 Rw',3x3x3
+L 6,COLL,R U R' U R U' R' U R U' R' U R U2 R',3x3x3
+T 1,COLL,Rw U R' U' Rw' F R F',3x3x3
+T 2,COLL,R' F' Rw U R U' Rw' F,3x3x3
+T 3,COLL,F R U R' U' R U' R' U' R U R' F',3x3x3
+T 4,COLL,R U2 R' U' R U' R2 U2 R U R' U R,3x3x3
+T 5,COLL,R' U R U2 R' L' U R U' L,3x3x3
+T 6,COLL,R' U R2 D Rw' U2 Rw D' R2 U' R,3x3x3
+Sune 1,COLL,R U R' U R U2' R',3x3x3
+Sune 2,COLL,R U R' F' R U R' U R U2 R' F R U' R',3x3x3
+Sune 3,COLL,R U R' U R2 D R' U2 R D' R2,3x3x3
+Sune 4,COLL,R U R' U R U' R D R' U' R D' R2,3x3x3
+Sune 5,COLL,R U' L' U R' U' L,3x3x3
+Sune 6,COLL,L' R U R' U' L U2 R U2 R',3x3x3
+AntiSune 1,COLL,L' U' L U' L' U2 L,3x3x3
+AntiSune 2,COLL,R U' R' U2 R U' R' U2 R' D' R U R' D R,3x3x3
+AntiSune 3,COLL,R' U' R U' R2 D' R U2 R' D R2,3x3x3
+AntiSune 4,COLL,R2 D R' U R D' R' U R' U' R U' R',3x3x3
+AntiSune 5,COLL,L' U R U' L U R',3x3x3
+AntiSune 6,COLL,R2 D R' U2 R D' R2 U' R U' R',3x3x3
 UF-RU-RF,エッジ,"S': [U, L E' L']",3x3x3 BLD
 UF-RU-RB,エッジ,"S': [U, L' E L]",3x3x3 BLD
 UF-RU-RD,エッジ,"R E' R' U' R: [E, R2]",3x3x3 BLD
@@ -1174,6 +1214,366 @@ UFR-LDF-BDL,3CO,UD R U' R' D R U R' U'D' R D R' D' R U R' D R U'D' R' D',3x3x3 B
 "LT:FUL, CT:CCW (DFL)",LTCT(U-D),R' D' R U' M' U2 Rw' D R2 U' R' U',3x3x3 BLD
 "LT:LUF, CT:CW (DBL)",LTCT(U-D),U Rw' U2 Rw D' R' U2 R' U' R2 U' D,3x3x3 BLD
 "LT:LUF, CT:CCW (DBR)",LTCT(U-D),U R' U' R U R D R' U R D' R2' U' R U2,3x3x3 BLD
+UB-RU-RF,UBエッジ,"S': [U', L E' L']",3x3x3 BLD
+UB-RU-RB,UBエッジ,"S': [U', L' E L]",3x3x3 BLD
+UB-RU-RD,UBエッジ,"R E' R' U R: [E, R2]",3x3x3 BLD
+UB-RU-LU,UBエッジ,"M' U: [M, U2]",3x3x3 BLD
+UB-RU-LF,UBエッジ,"Lw' U: [M, U2]",3x3x3 BLD
+UB-RU-LB,UBエッジ,"L M' U: [M, U2]",3x3x3 BLD
+UB-RU-LD,UBエッジ,"Rw' U L: [E', L2]",3x3x3 BLD
+UB-RU-FR,UBエッジ,"R' Uw R': [E, R2]",3x3x3 BLD
+UB-RU-BR,UBエッジ,"R U E R: [E', R2]",3x3x3 BLD
+UB-RU-DR,UBエッジ,"[R B' R', S']",3x3x3 BLD
+UB-RU-UL,UBエッジ,"[S', Lw F' Lw']",3x3x3 BLD
+UB-RU-FL,UBエッジ,"S U R: [E, R2]",3x3x3 BLD
+UB-RU-BL,UBエッジ,"S U R: [R2, E']",3x3x3 BLD
+UB-RU-DL,UBエッジ,"Lw: [U', R E' R']",3x3x3 BLD
+UB-RU-BD,UBエッジ,"Rw': [M, U' R U]",3x3x3 BLD
+UB-RU-DB,UBエッジ,"R' B: [E', R2]",3x3x3 BLD
+UB-RU-DF,UBエッジ,"Rw: [U' R' U, M2]",3x3x3 BLD
+UB-RU-FD,UBエッジ,M U M U M' U M U M2,3x3x3 BLD
+UB-RF-RU,UBエッジ,"S': [L E' L', U']",3x3x3 BLD
+UB-RF-RB,UBエッジ,Lw U Lw' E' Lw2 E' Lw' U' Lw',3x3x3 BLD
+UB-RF-RD,UBエッジ,"[R', U S U']",3x3x3 BLD
+UB-RF-LU,UBエッジ,"Rw U: [M, U2]",3x3x3 BLD
+UB-RF-LF,UBエッジ,"Uw L: [S', L2]",3x3x3 BLD
+UB-RF-LB,UBエッジ,"Rw' U' R: [R2, E']",3x3x3 BLD
+UB-RF-LD,UBエッジ,"M U L: [E', L2]",3x3x3 BLD
+UB-RF-UR,UBエッジ,"U': [U', L E' L']",3x3x3 BLD
+UB-RF-BR,UBエッジ,"[E, R' U R]",3x3x3 BLD
+UB-RF-DR,UBエッジ,"Uw R: [R2, E]",3x3x3 BLD
+UB-RF-UL,UBエッジ,"[L E' L', U']",3x3x3 BLD
+UB-RF-FL,UBエッジ,"[E', L' U' L]",3x3x3 BLD
+UB-RF-BL,UBエッジ,"L: [L E' L', U']",3x3x3 BLD
+UB-RF-DL,UBエッジ,"Uw' L: [L2, E]",3x3x3 BLD
+UB-RF-BD,UBエッジ,"U' M: [U', L E' L']",3x3x3 BLD
+UB-RF-DB,UBエッジ,"Rw' U': [R2, S]",3x3x3 BLD
+UB-RF-DF,UBエッジ,"M: [M2, U' R U]",3x3x3 BLD
+UB-RF-FD,UBエッジ,"U' M': [U, Lw E' Lw']",3x3x3 BLD
+UB-RB-RU,UBエッジ,"S': [L' E L, U']",3x3x3 BLD
+UB-RB-RF,UBエッジ,Lw U Lw E Lw2 E Lw U' Lw',3x3x3 BLD
+UB-RB-RD,UBエッジ,"[R, U S U']",3x3x3 BLD
+UB-RB-LU,UBエッジ,"R' M' U: [M, U2]",3x3x3 BLD
+UB-RB-LF,UBエッジ,"Lw U L: [L2, E]",3x3x3 BLD
+UB-RB-LB,UBエッジ,"U' E' R: [R2, S]",3x3x3 BLD
+UB-RB-LD,UBエッジ,"M U L: [L2, E]",3x3x3 BLD
+UB-RB-UR,UBエッジ,"U': [U', L' E L]",3x3x3 BLD
+UB-RB-FR,UBエッジ,"[E', R U R']",3x3x3 BLD
+UB-RB-DR,UBエッジ,"U E R: [E', R2]",3x3x3 BLD
+UB-RB-UL,UBエッジ,"[L' E L, U']",3x3x3 BLD
+UB-RB-FL,UBエッジ,"L': [L' E L, U']",3x3x3 BLD
+UB-RB-BL,UBエッジ,"[E, L U' L']",3x3x3 BLD
+UB-RB-DL,UBエッジ,"U' E' L: [E', L2]",3x3x3 BLD
+UB-RB-BD,UBエッジ,"U' M: [U', Lw' E Lw]",3x3x3 BLD
+UB-RB-DB,UBエッジ,"R M U': [R2, S]",3x3x3 BLD
+UB-RB-DF,UBエッジ,"M: [M2, U' R' U]",3x3x3 BLD
+UB-RB-FD,UBエッジ,"U' M': [U, L' E L]",3x3x3 BLD
+UB-RD-RU,UBエッジ,"R E' R' U R: [R2, E]",3x3x3 BLD
+UB-RD-RF,UBエッジ,"[U S U', R']",3x3x3 BLD
+UB-RD-RB,UBエッジ,"[U S U', R]",3x3x3 BLD
+UB-RD-LU,UBエッジ,"Lw U' R: [E, R2]",3x3x3 BLD
+UB-RD-LF,UBエッジ,"M U' R: [E, R2]",3x3x3 BLD
+UB-RD-LB,UBエッジ,"M U' R: [R2, E']",3x3x3 BLD
+UB-RD-LD,UBエッジ,"Lw U' R: [R2, E']",3x3x3 BLD
+UB-RD-UR,UBエッジ,"[R E R', U]",3x3x3 BLD
+UB-RD-FR,UBエッジ,"S U' L: [L2, E']",3x3x3 BLD
+UB-RD-BR,UBエッジ,"S U' L: [E, L2]",3x3x3 BLD
+UB-RD-UL,UBエッジ,"U: [U, R E R']",3x3x3 BLD
+UB-RD-FL,UBエッジ,"R E: [R' U R, E]",3x3x3 BLD
+UB-RD-BL,UBエッジ,"R' E': [R U R', E']",3x3x3 BLD
+UB-RD-DL,UBエッジ,"[R' B' R, S']",3x3x3 BLD
+UB-RD-BD,UBエッジ,"U: [R B R', S']",3x3x3 BLD
+UB-RD-DB,UBエッジ,"M U': [R'2, S]",3x3x3 BLD
+UB-RD-DF,UBエッジ,"U: [S, R F' R']",3x3x3 BLD
+UB-RD-FD,UBエッジ,"U: [R' F' R, S']",3x3x3 BLD
+UB-LU-RU,UBエッジ,"M' U: [U2, M]",3x3x3 BLD
+UB-LU-RF,UBエッジ,"Rw U: [U2, M]",3x3x3 BLD
+UB-LU-RB,UBエッジ,"R' M' U: [U2, M]",3x3x3 BLD
+UB-LU-RD,UBエッジ,"Lw U' R: [R2, E]",3x3x3 BLD
+UB-LU-LF,UBエッジ,"S: [U, R' E R]",3x3x3 BLD
+UB-LU-LB,UBエッジ,"S: [U, R E' R']",3x3x3 BLD
+UB-LU-LD,UBエッジ,"U': [S, L F' L']",3x3x3 BLD
+UB-LU-UR,UBエッジ,"[S, Rw' F Rw]",3x3x3 BLD
+UB-LU-FR,UBエッジ,"S' U' L: [L2, E']",3x3x3 BLD
+UB-LU-BR,UBエッジ,"S' U' L: [E, L2]",3x3x3 BLD
+UB-LU-DR,UBエッジ,"Rw': [U, L' E L]",3x3x3 BLD
+UB-LU-FL,UBエッジ,"L Uw' L: [E', L2]",3x3x3 BLD
+UB-LU-BL,UBエッジ,"Rw' U': [Rw E' Rw', U']",3x3x3 BLD
+UB-LU-DL,UBエッジ,"[L' B L, S]",3x3x3 BLD
+UB-LU-BD,UBエッジ,"U' D: [S, L F' L']",3x3x3 BLD
+UB-LU-DB,UBエッジ,"L B': [E, L2]",3x3x3 BLD
+UB-LU-DF,UBエッジ,"Lw': [U L U', M2]",3x3x3 BLD
+UB-LU-FD,UBエッジ,"U' D': [S, L F' L']",3x3x3 BLD
+UB-LF-RU,UBエッジ,"Lw' U: [U2, M]",3x3x3 BLD
+UB-LF-RF,UBエッジ,"Uw' R': [S, R2]",3x3x3 BLD
+UB-LF-RB,UBエッジ,"Lw U L: [E, L2]",3x3x3 BLD
+UB-LF-RD,UBエッジ,"M U' R: [R2, E]",3x3x3 BLD
+UB-LF-LU,UBエッジ,"S: [R' E R, U]",3x3x3 BLD
+UB-LF-LB,UBエッジ,Rw' U' Rw E Rw'2 E Rw U Rw,3x3x3 BLD
+UB-LF-LD,UBエッジ,"[L, U' S' U]",3x3x3 BLD
+UB-LF-UR,UBエッジ,"[R' E R, U]",3x3x3 BLD
+UB-LF-FR,UBエッジ,"[E, R U R']",3x3x3 BLD
+UB-LF-BR,UBエッジ,"R': [R' E R, U]",3x3x3 BLD
+UB-LF-DR,UBエッジ,"Uw R: [E', R2]",3x3x3 BLD
+UB-LF-UL,UBエッジ,"U: [U, R' E R]",3x3x3 BLD
+UB-LF-BL,UBエッジ,"[E', L U' L']",3x3x3 BLD
+UB-LF-DL,UBエッジ,"Uw' L: [E', L2]",3x3x3 BLD
+UB-LF-BD,UBエッジ,"U M: [U, R' E R]",3x3x3 BLD
+UB-LF-DB,UBエッジ,"Lw U: [L2, S']",3x3x3 BLD
+UB-LF-DF,UBエッジ,"M: [M2, U L' U']",3x3x3 BLD
+UB-LF-FD,UBエッジ,"U M': [U', Rw' E Rw]",3x3x3 BLD
+UB-LB-RU,UBエッジ,"L M' U: [U2, M]",3x3x3 BLD
+UB-LB-RF,UBエッジ,"Rw' U' R: [E', R2]",3x3x3 BLD
+UB-LB-RB,UBエッジ,"U' E' R: [S, R2]",3x3x3 BLD
+UB-LB-RD,UBエッジ,"M U' R: [E', R2]",3x3x3 BLD
+UB-LB-LU,UBエッジ,"S: [R E' R', U]",3x3x3 BLD
+UB-LB-LF,UBエッジ,Rw' U' Rw' E' Rw2 E' Rw' U Rw,3x3x3 BLD
+UB-LB-LD,UBエッジ,"[L', U' S' U]",3x3x3 BLD
+UB-LB-UR,UBエッジ,"[R E' R', U]",3x3x3 BLD
+UB-LB-FR,UBエッジ,"R: [R E' R', U]",3x3x3 BLD
+UB-LB-BR,UBエッジ,"[E', R' U R]",3x3x3 BLD
+UB-LB-DR,UBエッジ,"U E R: [R2, E]",3x3x3 BLD
+UB-LB-UL,UBエッジ,"U: [U, R E' R']",3x3x3 BLD
+UB-LB-FL,UBエッジ,"[E, L' U' L]",3x3x3 BLD
+UB-LB-DL,UBエッジ,"U' E' L: [L2, E]",3x3x3 BLD
+UB-LB-BD,UBエッジ,"U M: [U, Rw E' Rw']",3x3x3 BLD
+UB-LB-DB,UBエッジ,"L' M U: [L2, S']",3x3x3 BLD
+UB-LB-DF,UBエッジ,"M: [M2, U L U']",3x3x3 BLD
+UB-LB-FD,UBエッジ,"U M': [U', R E' R']",3x3x3 BLD
+UB-LD-RU,UBエッジ,"Rw' U L: [L2, E']",3x3x3 BLD
+UB-LD-RF,UBエッジ,"M U L: [L2, E']",3x3x3 BLD
+UB-LD-RB,UBエッジ,"M U L: [E, L2]",3x3x3 BLD
+UB-LD-RD,UBエッジ,"Lw U' R: [E', R2]",3x3x3 BLD
+UB-LD-LU,UBエッジ,"U': [L F' L', S]",3x3x3 BLD
+UB-LD-LF,UBエッジ,"[U' S' U, L]",3x3x3 BLD
+UB-LD-LB,UBエッジ,"[U' S' U, L']",3x3x3 BLD
+UB-LD-UR,UBエッジ,"U': [U', L' E' L]",3x3x3 BLD
+UB-LD-FR,UBエッジ,"L' E': [L U' L', E']",3x3x3 BLD
+UB-LD-BR,UBエッジ,"L E: [L' U' L, E]",3x3x3 BLD
+UB-LD-DR,UBエッジ,"[L B L', S]",3x3x3 BLD
+UB-LD-UL,UBエッジ,"[L' E' L, U']",3x3x3 BLD
+UB-LD-FL,UBエッジ,"S' U R: [E, R2]",3x3x3 BLD
+UB-LD-BL,UBエッジ,"S' U R: [R2, E']",3x3x3 BLD
+UB-LD-BD,UBエッジ,"U': [S', R' D R]",3x3x3 BLD
+UB-LD-DB,UBエッジ,"M U: [L2, S']",3x3x3 BLD
+UB-LD-DF,UBエッジ,"U': [S', L' F L]",3x3x3 BLD
+UB-LD-FD,UBエッジ,"U': [L F L', S]",3x3x3 BLD
+UB-UR-RF,UBエッジ,"U': [L E' L', U']",3x3x3 BLD
+UB-UR-RB,UBエッジ,"U': [L' E L, U']",3x3x3 BLD
+UB-UR-RD,UBエッジ,"[U, R E R']",3x3x3 BLD
+UB-UR-LU,UBエッジ,"[Rw' F Rw, S]",3x3x3 BLD
+UB-UR-LF,UBエッジ,"[U, R' E R]",3x3x3 BLD
+UB-UR-LB,UBエッジ,"[U, R E' R']",3x3x3 BLD
+UB-UR-LD,UBエッジ,"U': [L' E' L, U']",3x3x3 BLD
+UB-UR-FR,UBエッジ,"E': [U, R' E R]",3x3x3 BLD
+UB-UR-BR,UBエッジ,"E: [U, R E' R']",3x3x3 BLD
+UB-UR-DR,UBエッジ,"[U, R' E R2 E' R']",3x3x3 BLD
+UB-UR-UL,UBエッジ,"M2 U: [U2, M']",3x3x3 BLD
+UB-UR-FL,UBエッジ,"[U, R E2 R']",3x3x3 BLD
+UB-UR-BL,UBエッジ,"[U, R' E2 R]",3x3x3 BLD
+UB-UR-DL,UBエッジ,"Lw F' L: [L2, S']",3x3x3 BLD
+UB-UR-BD,UBエッジ,"[M, R' U R U']",3x3x3 BLD
+UB-UR-DB,UBエッジ,"Rw' U: [U2, L E' L']",3x3x3 BLD
+UB-UR-DF,UBエッジ,"[M2, R U R' U']",3x3x3 BLD
+UB-UR-FD,UBエッジ,U' M' U' M U' M' U' M,3x3x3 BLD
+UB-FR-RU,UBエッジ,"R' Uw R': [R2, E]",3x3x3 BLD
+UB-FR-RB,UBエッジ,"[R U R', E']",3x3x3 BLD
+UB-FR-RD,UBエッジ,"S U' L: [E', L2]",3x3x3 BLD
+UB-FR-LU,UBエッジ,"S' U' L: [E', L2]",3x3x3 BLD
+UB-FR-LF,UBエッジ,"[R U R', E]",3x3x3 BLD
+UB-FR-LB,UBエッジ,"R: [U, R E' R']",3x3x3 BLD
+UB-FR-LD,UBエッジ,"L' E': [E', L U' L']",3x3x3 BLD
+UB-FR-UR,UBエッジ,"E': [R' E R, U]",3x3x3 BLD
+UB-FR-BR,UBエッジ,"U' R: [R2, S]",3x3x3 BLD
+UB-FR-DR,UBエッジ,U' R' U' R' U R U R U R',3x3x3 BLD
+UB-FR-UL,UBエッジ,"[L' E2 L, U']",3x3x3 BLD
+UB-FR-FL,UBエッジ,"R' U R: [E, R2]",3x3x3 BLD
+UB-FR-BL,UBエッジ,"R' U R: [R2, E']",3x3x3 BLD
+UB-FR-DL,UBエッジ,"U' L: [E', L2]",3x3x3 BLD
+UB-FR-BD,UBエッジ,"[M, U R U']",3x3x3 BLD
+UB-FR-DB,UBエッジ,"U' D L: [E', L2]",3x3x3 BLD
+UB-FR-DF,UBエッジ,"[M2, U R U']",3x3x3 BLD
+UB-FR-FD,UBエッジ,"U: [U M' U', R]",3x3x3 BLD
+UB-BR-RU,UBエッジ,"R U E R: [R2, E']",3x3x3 BLD
+UB-BR-RF,UBエッジ,"[R' U R, E]",3x3x3 BLD
+UB-BR-RD,UBエッジ,"S U' L: [L2, E]",3x3x3 BLD
+UB-BR-LU,UBエッジ,"S' U' L: [L2, E]",3x3x3 BLD
+UB-BR-LF,UBエッジ,"R': [U, R' E R]",3x3x3 BLD
+UB-BR-LB,UBエッジ,"[R' U R, E']",3x3x3 BLD
+UB-BR-LD,UBエッジ,"L E: [E, L' U' L]",3x3x3 BLD
+UB-BR-UR,UBエッジ,"E: [R E' R', U]",3x3x3 BLD
+UB-BR-FR,UBエッジ,"U' R: [S, R2]",3x3x3 BLD
+UB-BR-DR,UBエッジ,U' R U R U' R' U' R' U' R U2,3x3x3 BLD
+UB-BR-UL,UBエッジ,"[L E2 L', U']",3x3x3 BLD
+UB-BR-FL,UBエッジ,"R U R: [E, R2]",3x3x3 BLD
+UB-BR-BL,UBエッジ,"R U R: [R2, E']",3x3x3 BLD
+UB-BR-DL,UBエッジ,"U' L: [L2, E]",3x3x3 BLD
+UB-BR-BD,UBエッジ,"[M, U R' U']",3x3x3 BLD
+UB-BR-DB,UBエッジ,"U' D L: [L2, E]",3x3x3 BLD
+UB-BR-DF,UBエッジ,"[M2, U R' U']",3x3x3 BLD
+UB-BR-FD,UBエッジ,"U: [U M' U', R']",3x3x3 BLD
+UB-DR-RU,UBエッジ,"[S', R B' R']",3x3x3 BLD
+UB-DR-RF,UBエッジ,"Uw R: [E, R2]",3x3x3 BLD
+UB-DR-RB,UBエッジ,"U E R: [R2, E']",3x3x3 BLD
+UB-DR-LU,UBエッジ,"Rw': [L' E L, U]",3x3x3 BLD
+UB-DR-LF,UBエッジ,"Uw R: [R2, E']",3x3x3 BLD
+UB-DR-LB,UBエッジ,"U E R: [E, R2]",3x3x3 BLD
+UB-DR-LD,UBエッジ,"[S, L B L']",3x3x3 BLD
+UB-DR-UR,UBエッジ,"[R' E R2 E' R', U]",3x3x3 BLD
+UB-DR-FR,UBエッジ,R U' R' U' R' U' R U R U,3x3x3 BLD
+UB-DR-BR,UBエッジ,U2 R' U R U R U R' U' R' U,3x3x3 BLD
+UB-DR-UL,UBエッジ,R U R' U' R' U' R' U R U,3x3x3 BLD
+UB-DR-FL,UBエッジ,"U R: [E, R2]",3x3x3 BLD
+UB-DR-BL,UBエッジ,"U R: [R2, E']",3x3x3 BLD
+UB-DR-DL,UBエッジ,"U': [L2, S]",3x3x3 BLD
+UB-DR-BD,UBエッジ,"U' L B' L: [S, L2]",3x3x3 BLD
+UB-DR-DB,UBエッジ,"Lw U: [R E R', U2]",3x3x3 BLD
+UB-DR-DF,UBエッジ,"[M2, U R2 U']",3x3x3 BLD
+UB-DR-FD,UBエッジ,"U' R' F' R: [S, R2]",3x3x3 BLD
+UB-UL-RU,UBエッジ,"[Lw F' Lw', S']",3x3x3 BLD
+UB-UL-RF,UBエッジ,"[U', L E' L']",3x3x3 BLD
+UB-UL-RB,UBエッジ,"[U', L' E L]",3x3x3 BLD
+UB-UL-RD,UBエッジ,"U: [R E R', U]",3x3x3 BLD
+UB-UL-LF,UBエッジ,"U: [R' E R, U]",3x3x3 BLD
+UB-UL-LB,UBエッジ,"U: [R E' R', U]",3x3x3 BLD
+UB-UL-LD,UBエッジ,"[U', L' E' L]",3x3x3 BLD
+UB-UL-UR,UBエッジ,"M2 U: [M', U2]",3x3x3 BLD
+UB-UL-FR,UBエッジ,"[U', L' E2 L]",3x3x3 BLD
+UB-UL-BR,UBエッジ,"[U', L E2 L']",3x3x3 BLD
+UB-UL-DR,UBエッジ,U' R' U' R U R U R U' R',3x3x3 BLD
+UB-UL-FL,UBエッジ,"E: [U', L E' L']",3x3x3 BLD
+UB-UL-BL,UBエッジ,"E': [U', L' E L]",3x3x3 BLD
+UB-UL-DL,UBエッジ,"[U', L' E L2 E' L']",3x3x3 BLD
+UB-UL-BD,UBエッジ,"L: [M, U' L' U]",3x3x3 BLD
+UB-UL-DB,UBエッジ,"Lw U: [R' E R, U2]",3x3x3 BLD
+UB-UL-DF,UBエッジ,"[M2, L' U' L U]",3x3x3 BLD
+UB-UL-FD,UBエッジ,U M' U M U M' U M,3x3x3 BLD
+UB-FL-RU,UBエッジ,"S U R: [R2, E]",3x3x3 BLD
+UB-FL-RF,UBエッジ,"[L' U' L, E']",3x3x3 BLD
+UB-FL-RB,UBエッジ,"L': [U', L' E L]",3x3x3 BLD
+UB-FL-RD,UBエッジ,"R E: [E, R' U R]",3x3x3 BLD
+UB-FL-LU,UBエッジ,"L Uw' L: [L2, E']",3x3x3 BLD
+UB-FL-LB,UBエッジ,"[L' U' L, E]",3x3x3 BLD
+UB-FL-LD,UBエッジ,"S' U R: [R2, E]",3x3x3 BLD
+UB-FL-UR,UBエッジ,"[R E2 R', U]",3x3x3 BLD
+UB-FL-FR,UBエッジ,"R' U R: [R2, E]",3x3x3 BLD
+UB-FL-BR,UBエッジ,"R U R: [R2, E]",3x3x3 BLD
+UB-FL-DR,UBエッジ,"U R: [R2, E]",3x3x3 BLD
+UB-FL-UL,UBエッジ,"E: [L E' L', U']",3x3x3 BLD
+UB-FL-BL,UBエッジ,U Rw E Rw'2 E Rw U',3x3x3 BLD
+UB-FL-DL,UBエッジ,U L U L U' L' U' L' U' L,3x3x3 BLD
+UB-FL-BD,UBエッジ,"[M, U' L' U]",3x3x3 BLD
+UB-FL-DB,UBエッジ,"U D' R: [R2, E]",3x3x3 BLD
+UB-FL-DF,UBエッジ,"[M2, U' L' U]",3x3x3 BLD
+UB-FL-FD,UBエッジ,"U': [U' M' U, L']",3x3x3 BLD
+UB-BL-RU,UBエッジ,"S U R: [E', R2]",3x3x3 BLD
+UB-BL-RF,UBエッジ,"L: [U', L E' L']",3x3x3 BLD
+UB-BL-RB,UBエッジ,"[L U' L', E]",3x3x3 BLD
+UB-BL-RD,UBエッジ,"R' E': [E', R U R']",3x3x3 BLD
+UB-BL-LU,UBエッジ,"Rw' U': [U', Rw E' Rw']",3x3x3 BLD
+UB-BL-LF,UBエッジ,"[L U' L', E']",3x3x3 BLD
+UB-BL-LD,UBエッジ,"S' U R: [E', R2]",3x3x3 BLD
+UB-BL-UR,UBエッジ,"[R' E2 R, U]",3x3x3 BLD
+UB-BL-FR,UBエッジ,"R' U R: [E', R2]",3x3x3 BLD
+UB-BL-BR,UBエッジ,"R U R: [E', R2]",3x3x3 BLD
+UB-BL-DR,UBエッジ,"U R: [E', R2]",3x3x3 BLD
+UB-BL-UL,UBエッジ,"E': [L' E L, U']",3x3x3 BLD
+UB-BL-FL,UBエッジ,U Rw' E' Rw2 E' Rw' U',3x3x3 BLD
+UB-BL-DL,UBエッジ,U L' U' L' U L U L U L' U2,3x3x3 BLD
+UB-BL-BD,UBエッジ,"[M, U' L U]",3x3x3 BLD
+UB-BL-DB,UBエッジ,"U D' R: [E', R2]",3x3x3 BLD
+UB-BL-DF,UBエッジ,"[M2, U' L U]",3x3x3 BLD
+UB-BL-FD,UBエッジ,"U': [U' M' U, L]",3x3x3 BLD
+UB-DL-RU,UBエッジ,"Lw: [R E' R', U']",3x3x3 BLD
+UB-DL-RF,UBエッジ,"Uw' L: [E, L2]",3x3x3 BLD
+UB-DL-RB,UBエッジ,"U' E' L: [L2, E']",3x3x3 BLD
+UB-DL-RD,UBエッジ,"[S', R' B' R]",3x3x3 BLD
+UB-DL-LU,UBエッジ,"[S, L' B L]",3x3x3 BLD
+UB-DL-LF,UBエッジ,"Uw' L: [L2, E']",3x3x3 BLD
+UB-DL-LB,UBエッジ,"U' E' L: [E, L2]",3x3x3 BLD
+UB-DL-UR,UBエッジ,"Lw F' L: [S', L2]",3x3x3 BLD
+UB-DL-FR,UBエッジ,"U' L: [L2, E']",3x3x3 BLD
+UB-DL-BR,UBエッジ,"U' L: [E, L2]",3x3x3 BLD
+UB-DL-DR,UBエッジ,"U: [R2, S']",3x3x3 BLD
+UB-DL-UL,UBエッジ,"[L' E L2 E' L', U']",3x3x3 BLD
+UB-DL-FL,UBエッジ,L' U L U L U L' U' L' U',3x3x3 BLD
+UB-DL-BL,UBエッジ,U2 L U' L' U' L' U' L U L U',3x3x3 BLD
+UB-DL-BD,UBエッジ,"U R' B R: [R2, S']",3x3x3 BLD
+UB-DL-DB,UBエッジ,"Lw U: [R E' R', U2]",3x3x3 BLD
+UB-DL-DF,UBエッジ,"[M2, U' L2 U]",3x3x3 BLD
+UB-DL-FD,UBエッジ,"U L F L: [L2, S']",3x3x3 BLD
+UB-BD-RU,UBエッジ,"Rw': [U' R U, M]",3x3x3 BLD
+UB-BD-RF,UBエッジ,"U' M: [L E' L', U']",3x3x3 BLD
+UB-BD-RB,UBエッジ,"U' M: [Lw' E Lw, U']",3x3x3 BLD
+UB-BD-RD,UBエッジ,"U: [S', R B R']",3x3x3 BLD
+UB-BD-LU,UBエッジ,"U' D: [L F' L', S]",3x3x3 BLD
+UB-BD-LF,UBエッジ,"U M: [R' E R, U]",3x3x3 BLD
+UB-BD-LB,UBエッジ,"U M: [Rw E' Rw', U]",3x3x3 BLD
+UB-BD-LD,UBエッジ,"U': [R' D R, S']",3x3x3 BLD
+UB-BD-UR,UBエッジ,"[R' U R U', M]",3x3x3 BLD
+UB-BD-FR,UBエッジ,"[U R U', M]",3x3x3 BLD
+UB-BD-BR,UBエッジ,"[U R' U', M]",3x3x3 BLD
+UB-BD-DR,UBエッジ,"U' L B' L: [L2, S]",3x3x3 BLD
+UB-BD-UL,UBエッジ,"L: [U' L' U, M]",3x3x3 BLD
+UB-BD-FL,UBエッジ,"[U' L' U, M]",3x3x3 BLD
+UB-BD-BL,UBエッジ,"[U' L U, M]",3x3x3 BLD
+UB-BD-DL,UBエッジ,"U R' B R: [S', R2]",3x3x3 BLD
+UB-BD-DF,UBエッジ,"D: [Rw D Rw', S]",3x3x3 BLD
+UB-BD-FD,UBエッジ,U M U' M' U2 M' U M U,3x3x3 BLD
+UB-DB-RU,UBエッジ,"R' B: [R2, E']",3x3x3 BLD
+UB-DB-RF,UBエッジ,"Rw' U': [S, R2]",3x3x3 BLD
+UB-DB-RB,UBエッジ,"R M U': [S, R2]",3x3x3 BLD
+UB-DB-RD,UBエッジ,"M U': [S, R'2]",3x3x3 BLD
+UB-DB-LU,UBエッジ,"L B': [L2, E]",3x3x3 BLD
+UB-DB-LF,UBエッジ,"Lw U: [S', L2]",3x3x3 BLD
+UB-DB-LB,UBエッジ,"L' M U: [S', L2]",3x3x3 BLD
+UB-DB-LD,UBエッジ,"M U: [S', L2]",3x3x3 BLD
+UB-DB-UR,UBエッジ,"Rw' U: [L E' L', U2]",3x3x3 BLD
+UB-DB-FR,UBエッジ,"U' D L: [L2, E']",3x3x3 BLD
+UB-DB-BR,UBエッジ,"U' D L: [E, L2]",3x3x3 BLD
+UB-DB-DR,UBエッジ,"Lw U: [U2, R E R']",3x3x3 BLD
+UB-DB-UL,UBエッジ,"Lw U: [U2, R' E R]",3x3x3 BLD
+UB-DB-FL,UBエッジ,"U D' R: [E, R2]",3x3x3 BLD
+UB-DB-BL,UBエッジ,"U D' R: [R2, E']",3x3x3 BLD
+UB-DB-DL,UBエッジ,"Lw U: [U2, R E' R']",3x3x3 BLD
+UB-DB-DF,UBエッジ,M2 U2 M' U2 M',3x3x3 BLD
+UB-DB-FD,UBエッジ,"D': [S, Rw D Rw']",3x3x3 BLD
+UB-DF-RU,UBエッジ,"Rw: [M2, U' R' U]",3x3x3 BLD
+UB-DF-RF,UBエッジ,"M: [U' R U, M2]",3x3x3 BLD
+UB-DF-RB,UBエッジ,"M: [U' R' U, M2]",3x3x3 BLD
+UB-DF-RD,UBエッジ,"U: [R F' R', S]",3x3x3 BLD
+UB-DF-LU,UBエッジ,"Lw': [M2, U L U']",3x3x3 BLD
+UB-DF-LF,UBエッジ,"M: [U L' U', M2]",3x3x3 BLD
+UB-DF-LB,UBエッジ,"M: [U L U', M2]",3x3x3 BLD
+UB-DF-LD,UBエッジ,"U': [L' F L, S']",3x3x3 BLD
+UB-DF-UR,UBエッジ,"[R U R' U', M2]",3x3x3 BLD
+UB-DF-FR,UBエッジ,"[U R U', M2]",3x3x3 BLD
+UB-DF-BR,UBエッジ,"[U R' U', M2]",3x3x3 BLD
+UB-DF-DR,UBエッジ,"[U R2 U', M2]",3x3x3 BLD
+UB-DF-UL,UBエッジ,"[L' U' L U, M2]",3x3x3 BLD
+UB-DF-FL,UBエッジ,"[U' L' U, M2]",3x3x3 BLD
+UB-DF-BL,UBエッジ,"[U' L U, M2]",3x3x3 BLD
+UB-DF-DL,UBエッジ,"[U' L2 U, M2]",3x3x3 BLD
+UB-DF-BD,UBエッジ,"D: [S, Rw D Rw']",3x3x3 BLD
+UB-DF-DB,UBエッジ,M' Uw2 M' Uw2,3x3x3 BLD
+UB-FD-RU,UBエッジ,M2 U' M' U' M U' M' U' M',3x3x3 BLD
+UB-FD-RF,UBエッジ,"U' M': [Lw E' Lw', U]",3x3x3 BLD
+UB-FD-RB,UBエッジ,"U' M': [L' E L, U]",3x3x3 BLD
+UB-FD-RD,UBエッジ,"U: [S', R' F' R]",3x3x3 BLD
+UB-FD-LU,UBエッジ,"U' D': [L F' L', S]",3x3x3 BLD
+UB-FD-LF,UBエッジ,"U M': [Rw' E Rw, U']",3x3x3 BLD
+UB-FD-LB,UBエッジ,"U M': [R E' R', U']",3x3x3 BLD
+UB-FD-LD,UBエッジ,"U': [S, L F L']",3x3x3 BLD
+UB-FD-UR,UBエッジ,M' U M U M' U M U,3x3x3 BLD
+UB-FD-FR,UBエッジ,"U: [R, U M' U']",3x3x3 BLD
+UB-FD-BR,UBエッジ,"U: [R', U M' U']",3x3x3 BLD
+UB-FD-DR,UBエッジ,"U' R' F' R: [R2, S]",3x3x3 BLD
+UB-FD-UL,UBエッジ,M' U' M U' M' U' M U',3x3x3 BLD
+UB-FD-FL,UBエッジ,"U': [L', U' M' U]",3x3x3 BLD
+UB-FD-BL,UBエッジ,"U': [L, U' M' U]",3x3x3 BLD
+UB-FD-DL,UBエッジ,"U L F L: [S', L2]",3x3x3 BLD
+UB-FD-BD,UBエッジ,U M' U M U2 M U' M' U,3x3x3 BLD
+UB-FD-DB,UBエッジ,"D': [Rw D Rw', S]",3x3x3 BLD
 H 1,CLL,R2 U2' R' U2 R2',2x2x2
 H 2,CLL,R U' R' F R' F' R2 U' R' F R' F' R,2x2x2
 H 3,CLL,F R2 U' R2 U' R2 U R2 F',2x2x2
