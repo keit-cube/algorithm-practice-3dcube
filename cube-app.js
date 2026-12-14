@@ -396,7 +396,10 @@
           continue;
         }
 
-        const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|')?/);
+        const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|'2?)?/);
+        if (match && match[2] === "'2") {
+          match[2] = "2";
+        }
         if (!match) throw new Error(`「${ch}」は対応していない記号です。U/D/R/L/F/B、Uw/Fw/Rw/Lw/Dw/Bw、M/E/S、x/y/zを確認してください。`);
         const token = match[0].replace(/2'$/, "2");
         result.push(token);
