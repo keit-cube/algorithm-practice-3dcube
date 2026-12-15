@@ -61,6 +61,8 @@
   let currentAlgorithm = null;
   let currentMode = "3x3x3";
   let inverseSetupMoves = [];
+  // U-face adjustment added after the algorithm scramble (used for display only).
+  let postScrambleAuf = "";
   let userMoves = [];
   // When the user explicitly restores a completed cube, start subsequent moves
   // from the solved state while keeping the selected algorithm available.
@@ -1045,6 +1047,7 @@
 
   function startRandomScramble() {
     cancelMoveAnimations();
+    postScrambleAuf = "";
     const scrambleMoves = generateScramble();
     currentAlgorithm = {
       id: `scramble-${Date.now()}`,
@@ -1291,6 +1294,7 @@
     currentAlgorithm = selected || null;
     userMoves = [];
     inverseSetupMoves = [];
+    postScrambleAuf = "";
     solvedBaseActive = false;
     if (!selected) {
       $("algorithmName").textContent = "手順がありません";
@@ -1311,8 +1315,11 @@
         inverseSetupMoves = coreScramble;
       } else {
         // Independently add none / U / U' / U2 at both ends, each at 25%.
+        // Keep only the AUF added after the scramble for the current-algorithm display.
         const randomAuf = () => ["", "U", "U'", "U2"][Math.floor(Math.random() * 4)];
-        inverseSetupMoves = [randomAuf(), ...coreScramble, randomAuf()].filter(Boolean);
+        const preScrambleAuf = randomAuf();
+        postScrambleAuf = randomAuf();
+        inverseSetupMoves = [preScrambleAuf, ...coreScramble, postScrambleAuf].filter(Boolean);
       }
       // Build once now to catch any unsupported inverse move as well.
       buildCurrentState();
@@ -1815,7 +1822,9 @@
 
   $("showCurrentAlgorithmButton").addEventListener("click", () => {
     $("currentAlgorithmDialogName").textContent = $("algorithmName").textContent;
-    $("currentAlgorithmDialogText").textContent = $("algorithmText").textContent;
+    const inversePostScrambleAuf = postScrambleAuf ? invertMove(postScrambleAuf) : "";
+    const prefix = inversePostScrambleAuf ? `(${inversePostScrambleAuf}) ` : "";
+    $("currentAlgorithmDialogText").textContent = `${prefix}${$("algorithmText").textContent}`;
     openDialog(currentAlgorithmDialog);
   });
   bindDialogClose(currentAlgorithmDialog, ["closeCurrentAlgorithmDialogButton"]);
