@@ -94,6 +94,13 @@
       grid-template-areas:"f u" "l r" "b d";
       gap:10px;
     }
+    .fto-face-grid { display:grid; grid-area:mainmoves; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .fto-regrip-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:7px; }
+    .fto-wide-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:7px; }
+    .fto-wide-grid .turns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .fto-vertex-grid { display:grid; grid-template-columns:minmax(0,1fr); max-width:180px; margin-top:7px; }
+    .fto-regrip-section .control-subhead { padding-top:8px; }
+    [hidden] { display:none !important; }
     #faceGrid > [data-main-face="U"] { grid-area:u; }
     #faceGrid > [data-main-face="D"] { grid-area:d; }
     #faceGrid > [data-main-face="R"] { grid-area:r; }
@@ -186,9 +193,12 @@
     .practice-dialog { width:min(620px, calc(100vw - 24px)); }
     .practice-picker-tools { position:sticky; top:0; z-index:2; padding:3px 0 9px; background:linear-gradient(180deg,rgba(26,39,59,.99),rgba(26,39,59,.94)); }
     .practice-picker-tools .search-input { margin:0; }
+    .category-filter-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }
+    .category-filter-button { flex:0 0 auto; padding:6px 9px !important; font-size:10px !important; line-height:1.2; white-space:nowrap; }
+    .category-filter-button.active { color:#071523; border-color:#7dc6ff; background:linear-gradient(180deg,#82caff,#58a9ee); }
     .practice-picker-tool-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; }
     .practice-picker-bulk-actions { display:flex; gap:6px; }
-    .practice-picker-bulk-actions .btn { padding:6px 8px; font-size:10px; }
+    .practice-picker-bulk-actions .btn { padding:7.2px 9.6px; font-size:12px; }
     .practice-checklist { display:grid; gap:7px; max-height:min(48dvh,440px); overflow:auto; padding:2px 2px 8px; overscroll-behavior:contain; }
     .practice-item { display:grid; grid-template-columns:22px minmax(0,1fr); gap:9px; align-items:center; padding:10px 11px; border:1px solid #2c405b; border-radius:10px; background:#101a29; cursor:pointer; }
     .practice-item:has(input:checked) { border-color:#5d9ed5; background:#142940; }
@@ -318,7 +328,7 @@
 
       .controls {
         display: grid;
-        grid-template-areas: "title" "mainmoves" "undo" "extras";
+        grid-template-areas: "title" "mainmoves" "regrips" "undo" "extras";
         gap: 4px;
         padding: 6px 7px 7px;
         border-top: 1px solid var(--line);
@@ -338,6 +348,17 @@
           "b d";
         gap: 3px 5px;
       }
+      .fto-face-grid { grid-area:mainmoves; gap:3px 5px; }
+      .fto-regrip-section { grid-area:regrips; }
+      .fto-regrip-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px 5px; margin-top:3px; }
+      .fto-wide-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 5px; margin-top:3px; }
+      .fto-vertex-grid { max-width:180px; margin-top:3px; }
+      .fto-regrip-grid .face-card { min-width:0; padding:3px 4px 4px; border-radius:7px; }
+      .fto-regrip-grid .turns { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; }
+      .fto-regrip-grid .turn-btn, .fto-wide-grid .turn-btn, .fto-vertex-grid .turn-btn { min-height:25px; }
+      .fto-face-grid .face-card { min-width:0; padding:3px 4px 4px; border-radius:7px; }
+      .fto-face-grid .turns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .fto-face-grid .turn-btn { min-height:25px; }
       .face-card { min-width: 0; padding: 3px 4px 4px; border-radius: 7px; }
       .face-top { justify-content: center; margin-bottom: 2px; min-height: 10px; }
       .face-name { font-size: 10px; line-height: 1; }
@@ -397,7 +418,7 @@
     .combo-btn:hover { background:#2c4a6c; border-color:#76bfff; }
     .combo-btn:focus-visible { outline:2px solid #8bd0ff; outline-offset:2px; }
 
-    .settings-mode-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .settings-mode-row { grid-template-columns:repeat(4,minmax(0,1fr)); }
     .settings-mode-row .mode-btn { padding:9px 6px; font-size:12px; }
     .algorithm-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
     .algorithm-label-row .form-label { margin:0; }
@@ -461,7 +482,8 @@
       .history-section .empty-moves { font-size:9px; padding:5px 1px; overflow-wrap:anywhere; }
       .history-section .success-banner { font-size:9px; padding:5px; overflow-wrap:anywhere; }
       .combo-section { grid-area:combos; margin-top:7px; }
-      .controls { grid-template-areas:"title" "mainmoves" "combos" "undo" "extras"; }
+      .controls { grid-template-areas:"title" "mainmoves" "regrips" "combos" "undo" "extras"; }
+      .fto-regrip-section { grid-area:regrips; }
       .combo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
       .combo-face-card { padding:5px; }
       .combo-pair-buttons { gap:4px; }
@@ -472,6 +494,7 @@
       .commutator-fields { gap:5px; }
       .commutator-field { font-size:9px; }
       .commutator-field input { font-size:10px; padding:7px 5px; }
+      .settings-mode-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
       .settings-mode-row .mode-btn { font-size:10px; padding:7px 3px; }
     }
     @media (max-width:370px) {
@@ -494,10 +517,12 @@
       box-shadow:none;
     }
     #newAlgorithm:disabled::placeholder { color:#596a80; }
-    .delete-algorithm-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:4px 0 9px; }
-    .delete-algorithm-tools .search-input { margin:0; flex:1 1 auto; min-width:0; }
-    .delete-algorithm-bulk { display:flex; gap:6px; flex-wrap:wrap; }
-    .delete-algorithm-bulk .btn { padding:6px 8px; font-size:10px; }
+    .delete-algorithm-tools { display:grid; gap:8px; margin:4px 0 9px; }
+    .delete-algorithm-search-group { display:grid; gap:0; flex:1 1 auto; min-width:0; }
+    .delete-algorithm-tools .search-input { margin:0; width:100%; min-width:0; }
+    .delete-algorithm-search-group .category-filter-buttons { margin-top:8px; }
+    .delete-algorithm-bulk { display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
+    .delete-algorithm-bulk .btn { padding:7.2px 9.6px; font-size:12px; }
     .delete-algorithm-list { display:grid; gap:6px; max-height:min(55dvh,500px); overflow:auto; padding:2px; }
     .delete-algorithm-item { display:grid; grid-template-columns:20px minmax(0,1fr); gap:9px; align-items:center; padding:9px 10px; border:1px solid #2c405b; border-radius:9px; background:#101a29; cursor:pointer; }
     .delete-algorithm-item:has(input:checked) { border-color:#b45b68; background:#2a1b29; }
@@ -509,8 +534,8 @@
     .delete-dialog-actions .btn.danger { background:#692d3a; border-color:#a24e60; color:#fff; }
     .delete-empty { padding:14px 8px; color:var(--muted); text-align:center; font-size:11px; }
     @media (max-width:640px) {
-      .delete-algorithm-tools { align-items:stretch; flex-direction:column; }
-      .delete-algorithm-tools .search-input { width:100%; }
+      .delete-algorithm-tools { align-items:stretch; }
+      .delete-algorithm-search-group { width:100%; }
       .delete-algorithm-list { max-height:48dvh; }
     }
     /* Keep the title and tool buttons on separate rows on narrow portrait screens. */
@@ -623,6 +648,111 @@
       .practice-item-alg {
           margin-top: 6px;
       }
+
+    /* FTO controls use an explicit grid on desktop as well as mobile.
+       This keeps every control section in its intended vertical order. */
+    body.fto-mode .controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "title" "mainmoves" "combos" "wide" "undo" "regrips" "extras";
+      gap: 10px;
+    }
+    body.fto-mode .controls-head { grid-area: title; margin: 0 0 2px; }
+    body.fto-mode .fto-face-grid { grid-area: mainmoves; }
+    body.fto-mode .combo-section { grid-area: combos; margin-top: 0; }
+    body.fto-mode .fto-wide-section { grid-area: wide; margin-top: 0; }
+    body.fto-mode .bottom-actions { grid-area: undo; margin-top: 0; }
+    body.fto-mode .fto-regrip-section { grid-area: regrips; }
+    body.fto-mode .extra-turns { grid-area: extras; }
+
+    .fto-face-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .fto-face-grid > .fto-face-card { grid-column: span 2; min-width: 0; padding: 8px; }
+    .fto-face-grid > .fto-face-card:nth-child(7) { grid-column: 2 / span 2; }
+    .fto-face-grid > .fto-face-card:nth-child(8) { grid-column: 4 / span 2; }
+    .fto-face-grid .turns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .fto-face-grid .turn-btn { width: 100%; min-width: 0; min-height: 42px; font-size: 14px; }
+
+    .fto-combo-face-card { min-width: 0; }
+    .fto-combo-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .fto-wide-section { margin-top: 0; }
+    .fto-wide-section .control-subhead,
+    .fto-regrip-section .control-subhead { margin-bottom: 4px; }
+    .fto-wide-button-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .fto-wide-button-grid > .face-card { grid-column: span 2; min-width: 0; padding: 8px; }
+    .fto-wide-button-grid > .face-card:nth-child(4) { grid-column: 2 / span 2; }
+    .fto-wide-button-grid > .face-card:nth-child(5) { grid-column: 4 / span 2; }
+    .fto-wide-button-grid .turns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .fto-wide-button-grid .turn-btn { width: 100%; min-width: 0; min-height: 42px; font-size: 14px; }
+
+    .fto-regrip-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 0;
+    }
+    .fto-regrip-grid > .face-card { grid-column: span 2; min-width: 0; padding: 8px; }
+    .fto-regrip-grid > .face-card:nth-child(4) { grid-column: 2 / span 2; }
+    .fto-regrip-grid > .face-card:nth-child(5) { grid-column: 4 / span 2; }
+    .fto-regrip-grid .turns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .fto-regrip-grid .turn-btn { width: 100%; min-width: 0; min-height: 42px; font-size: 14px; }
+
+    @media (max-width: 640px) {
+      .controls { grid-template-areas: "title" "mainmoves" "combos" "wide" "undo" "regrips" "extras"; }
+      body.fto-mode .controls { gap: 3px; }
+      .combo-section { grid-area: combos; margin-top: 2px; }
+      .combo-heading { margin-bottom: 2px; font-size: 9px; }
+      .combo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+      .fto-combo-face-card { padding: 4px; }
+      .fto-combo-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+      .fto-combo-buttons .combo-btn { min-height: 38px; padding: 3px 1px; font-size: 10px; line-height: 1.1; }
+      .fto-combo-buttons .combo-alg { font-size: 8px; }
+      .fto-face-grid { gap: 3px 4px; }
+      .fto-face-grid > .fto-face-card:nth-child(7) { grid-column: 2 / span 2; }
+      .fto-face-grid > .fto-face-card:nth-child(8) { grid-column: 4 / span 2; }
+      .fto-face-grid .face-card { padding: 3px 3px 4px; }
+      .fto-face-grid .turns { gap: 3px; }
+      .fto-face-grid .turn-btn { min-height: 32px; font-size: 12px; }
+      .fto-wide-section { grid-area: wide; margin-top: 1px; }
+      .fto-wide-section .control-subhead,
+      .fto-regrip-section .control-subhead { padding-top: 2px; margin-bottom: 3px; font-size: 9px; }
+      .fto-wide-button-grid { gap: 3px 4px; }
+      .fto-wide-button-grid > .face-card:nth-child(4) { grid-column: 2 / span 2; }
+      .fto-wide-button-grid > .face-card:nth-child(5) { grid-column: 4 / span 2; }
+      .fto-wide-button-grid > .face-card { padding: 3px 3px 4px; }
+      .fto-wide-button-grid .turns { gap: 3px; }
+      .fto-wide-button-grid .turn-btn { min-height: 32px; padding: 3px 2px; font-size: 12px; }
+      .fto-regrip-section { grid-area: regrips; }
+      .fto-regrip-grid { gap: 3px 4px; }
+      .fto-regrip-grid > .face-card:nth-child(4) { grid-column: 2 / span 2; }
+      .fto-regrip-grid > .face-card:nth-child(5) { grid-column: 4 / span 2; }
+      .fto-regrip-grid .face-card { padding: 3px 3px 4px; }
+      .fto-regrip-grid .turns { gap: 3px; }
+      .fto-regrip-grid .turn-btn { min-height: 34px; font-size: 11px; }
+      body.fto-mode #viewer { height: clamp(160px, calc(100dvh - 480px), 43dvh); min-height: 160px; flex: 0 0 auto; }
+      body.fto-mode .cube-help { flex-wrap: nowrap; height: 24px; min-height: 24px; padding: 2px 2px 0; overflow: hidden; }
+      body.fto-mode .history-section { min-height: 0; }
+      body.fto-mode .layout > .panel:first-child > .history-tools-column { min-height: 0; }
+    }
+    @media (max-width: 370px) {
+      .fto-combo-buttons { gap: 2px; }
+      .fto-combo-buttons .combo-btn { font-size: 9px; }
+      .fto-combo-buttons .combo-alg { font-size: 7px; }
+      .fto-wide-button-grid { gap: 2px 3px; }
+      .fto-wide-button-grid .turn-btn { font-size: 12px; }
+    }
+
   </style>
 </head>
 <body>
@@ -632,7 +762,7 @@
         <div class="brand-mark" aria-hidden="true">▦</div>
         <div>
           <h1>Cube Practice</h1>
-          <p class="subtitle">2×2×2 / 3×3×3 algorithm training</p>
+          <p class="subtitle">2×2×2 / 3×3×3 / FTO puzzle practice</p>
         </div>
       </div>
       <div class="header-actions">
@@ -640,25 +770,26 @@
         <button id="openAddAlgorithmButton" class="btn ghost small header-tool-button" type="button" aria-haspopup="dialog" aria-controls="addAlgorithmDialog" title="手順を追加">＋ <span>手順追加</span></button>
         <button id="openDeleteAlgorithmsButton" class="btn ghost small header-tool-button" type="button" aria-haspopup="dialog" aria-controls="deleteAlgorithmsDialog" title="手順を削除">－ <span>手順削除</span></button>
         <button id="openDataManagerButton" class="btn ghost small header-tool-button" type="button" aria-haspopup="dialog" aria-controls="dataManagerDialog" title="データを管理">▤ <span>データ管理</span></button>
-        <button id="openSettingsButton" class="btn ghost small settings-trigger" type="button" aria-haspopup="dialog" aria-controls="cubeSettingsDialog" title="キューブ設定を開く">⚙ <span>設定</span></button>
+        <button id="openSettingsButton" class="btn ghost small settings-trigger" type="button" aria-haspopup="dialog" aria-controls="cubeSettingsDialog" title="パズル設定を開く">⚙ <span>設定</span></button>
       </div>
     </header>
 
     <dialog id="cubeSettingsDialog" class="settings-dialog" aria-labelledby="settingsDialogTitle">
       <div class="settings-dialog-head">
-        <h2 id="settingsDialogTitle">キューブ設定</h2>
+        <h2 id="settingsDialogTitle">パズル設定</h2>
         <button id="closeSettingsButton" class="btn ghost settings-dialog-close" type="button" aria-label="設定を閉じる">×</button>
       </div>
       <div class="settings-dialog-body">
         <div class="settings-block">
-          <h3>キューブモード</h3>
+          <h3>パズルモード</h3>
           <div class="mode-row settings-mode-row">
             <button id="mode333" class="mode-btn active" type="button" data-mode="3x3x3">3×3×3</button>
             <button id="mode333bld" class="mode-btn" type="button" data-mode="3x3x3-bld">3×3×3 BLD</button>
             <button id="mode222" class="mode-btn" type="button" data-mode="2x2x2">2×2×2</button>
+            <button id="modeFto" class="mode-btn" type="button" data-mode="fto">FTO</button>
           </div>
         </div>
-        <div class="settings-block">
+        <div class="settings-block" id="cubeOrientationSettingsBlock">
           <h3>初期向き</h3>
           <div class="settings-select-grid">
             <label class="settings-field" for="upColorSelect">U面にする色
@@ -670,7 +801,7 @@
           </div>
           <p class="settings-note">U面とF面には隣り合う色を指定します。対面の色は選択できません。初期設定はU＝白、F＝緑です。</p>
         </div>
-        <div class="settings-block">
+        <div class="settings-block" id="cubePaletteSettingsBlock">
           <h3>6色のカスタマイズ</h3>
           <div class="palette-grid">
             <label class="palette-item" for="palette-white"><span>白系</span><input id="palette-white" type="color" data-palette-color="white" value="#f7f7f2" aria-label="白系の色"></label>
@@ -682,6 +813,33 @@
           </div>
           <div class="palette-reset-row"><button id="resetPaletteButton" class="btn ghost small" type="button">6色をデフォルト色に戻す</button></div>
           <p class="settings-note">6色はそれぞれ自由に変更できます。色の名前は識別用で、対面関係（白↔黄、赤↔橙、緑↔青）は維持されます。</p>
+        </div>
+        <div class="settings-block" id="ftoOrientationSettingsBlock" hidden>
+          <h3>FTOの初期向き</h3>
+          <div class="settings-select-grid">
+            <label class="settings-field" for="ftoUpColorSelect">U面にする色
+              <select id="ftoUpColorSelect"></select>
+            </label>
+            <label class="settings-field" for="ftoFrontColorSelect">F面にする色
+              <select id="ftoFrontColorSelect"></select>
+            </label>
+          </div>
+          <p class="settings-note">U面とF面にする色を選択できます。F面にはFTOの標準的な向きに合う3色が選択できます。デフォルトはU：白、F：緑です。</p>
+        </div>
+        <div class="settings-block" id="ftoPaletteSettingsBlock" hidden>
+          <h3>FTOの8色をカスタマイズ</h3>
+          <div class="palette-grid">
+            <label class="palette-item" for="fto-palette-U"><span>U：白</span><input id="fto-palette-U" type="color" data-fto-palette-color="U" value="#f7f7f2" aria-label="FTO U面の色"></label>
+            <label class="palette-item" for="fto-palette-F"><span>F：緑</span><input id="fto-palette-F" type="color" data-fto-palette-color="F" value="#19a65b" aria-label="FTO F面の色"></label>
+            <label class="palette-item" for="fto-palette-R"><span>R：赤</span><input id="fto-palette-R" type="color" data-fto-palette-color="R" value="#d92f3a" aria-label="FTO R面の色"></label>
+            <label class="palette-item" for="fto-palette-L"><span>L：紫</span><input id="fto-palette-L" type="color" data-fto-palette-color="L" value="#8b4db5" aria-label="FTO L面の色"></label>
+            <label class="palette-item" for="fto-palette-D"><span>D：黄</span><input id="fto-palette-D" type="color" data-fto-palette-color="D" value="#ffd52a" aria-label="FTO D面の色"></label>
+            <label class="palette-item" for="fto-palette-B"><span>B：青</span><input id="fto-palette-B" type="color" data-fto-palette-color="B" value="#2874d8" aria-label="FTO B面の色"></label>
+            <label class="palette-item" for="fto-palette-BR"><span>BR：グレー</span><input id="fto-palette-BR" type="color" data-fto-palette-color="BR" value="#858585" aria-label="FTO BR面の色"></label>
+            <label class="palette-item" for="fto-palette-BL"><span>BL：橙</span><input id="fto-palette-BL" type="color" data-fto-palette-color="BL" value="#ff8a22" aria-label="FTO BL面の色"></label>
+          </div>
+          <div class="palette-reset-row"><button id="resetFtoPaletteButton" class="btn ghost small" type="button">8色をデフォルト色に戻す</button></div>
+          <p class="settings-note">FTOの8面はそれぞれ独立して色を変更できます。設定はキューブの6色設定とは別に保存されます。</p>
         </div>
         <div id="settingsNotice" class="settings-notice" aria-live="polite"></div>
       </div>
@@ -709,6 +867,7 @@
                 <option value="3x3x3">3×3×3</option>
                 <option value="3x3x3-bld">3×3×3 BLD</option>
                 <option value="2x2x2">2×2×2</option>
+                <option value="fto">FTO</option>
               </select>
             </div>
             <div class="wide">
@@ -740,7 +899,10 @@
       </div>
       <div class="settings-dialog-body">
         <div class="delete-algorithm-tools">
-          <input id="deleteAlgorithmSearch" class="search-input" type="text" placeholder="手順名・分類・回転記号を検索" aria-label="削除する手順を検索">
+          <div class="delete-algorithm-search-group">
+            <input id="deleteAlgorithmSearch" class="search-input" type="text" placeholder="手順名・分類・回転記号を検索" aria-label="削除する手順を検索">
+            <div id="deleteCategoryFilters" class="category-filter-buttons" aria-label="カテゴリで絞り込み"></div>
+          </div>
           <div class="delete-algorithm-bulk">
             <button id="selectVisibleDeleteAlgorithmsButton" class="btn ghost small" type="button">表示中を選択</button>
             <button id="clearDeleteAlgorithmsButton" class="btn ghost small" type="button">選択解除</button>
@@ -767,7 +929,7 @@
       <div class="settings-dialog-body">
         <div class="settings-block">
           <h3>登録済み手順</h3>
-          <p id="dataCounts" class="settings-note">3×3×3：0件 / 3×3×3 BLD：0件 / 2×2×2：0件</p>
+          <p id="dataCounts" class="settings-note">3×3×3：0件 / 3×3×3 BLD：0件 / 2×2×2：0件 / FTO：0件</p>
           <div class="form-actions">
             <button id="exportButton" class="btn small" type="button">JSONを書き出す</button>
             <button id="exportCsvButton" class="btn small" type="button">CSVを書き出す</button>
@@ -808,6 +970,7 @@
       <div class="settings-dialog-body">
         <div class="practice-picker-tools">
           <input id="algorithmSearch" class="search-input" type="text" placeholder="手順名・分類・回転記号を検索" aria-label="手順を検索">
+          <div id="practiceCategoryFilters" class="category-filter-buttons" aria-label="カテゴリで絞り込み"></div>
           <div class="practice-picker-tool-row">
             <span id="algorithmCount" class="count-label">0件</span>
             <div class="practice-picker-bulk-actions">
@@ -830,13 +993,13 @@
         <div class="panel-head">
           <div class="eyebrow" id="puzzleEyebrow">3D CUBE · 3×3×3</div>
           <div class="panel-head-actions">
-            <button id="scrambleButton" class="btn scramble-button small" type="button" title="ランダムにキューブを崩します">スクランブル</button>
-            <button id="solvedStateButton" class="btn ghost small" type="button" title="キューブを完成状態にします">完成状態に戻す</button>
+            <button id="scrambleButton" class="btn scramble-button small" type="button" title="ランダムにパズルを崩します">スクランブル</button>
+            <button id="solvedStateButton" class="btn ghost small" type="button" title="パズルを完成状態にします">完成状態に戻す</button>
             <span class="status" id="status"><span class="dot"></span><span id="statusText">準備中</span></span>
           </div>
         </div>
         <div class="cube-area">
-          <div id="viewer" aria-label="3Dルービックキューブ"><canvas id="cubeCanvas" aria-label="3Dルービックキューブの表示">Canvasに対応したブラウザで表示してください。</canvas></div>
+          <div id="viewer" aria-label="3Dパズル表示"><canvas id="cubeCanvas" aria-label="3Dパズルの表示">Canvasに対応したブラウザで表示してください。</canvas></div>
           <div class="cube-help"><span>面の回転は下のボタンで操作 · ドラッグで視点変更</span><button id="viewResetButton" class="btn small ghost" type="button" title="視点だけをドラッグ前の向きに戻します。キューブの回転状態は保持します。">視点リセット</button></div>
         </div>
         <div class="history-tools-column">
@@ -846,7 +1009,7 @@
               <span class="moves-count"><span id="moveCount">0</span> moves</span>
             </div>
             <div id="moveList" class="move-list"><span class="empty-moves">まだ操作していません</span></div>
-            <div id="successBanner" class="success-banner" role="status">🎉 COMPLETE! キューブが完成しました。</div>
+            <div id="successBanner" class="success-banner" role="status">🎉 COMPLETE! パズルが完成しました。</div>
           </div>
           <div class="current-algorithm-action">
             <button id="showCurrentAlgorithmButton" class="btn small" type="button" aria-haspopup="dialog" aria-controls="currentAlgorithmDialog">現在の手順を表示</button>
@@ -878,7 +1041,7 @@
         <div class="controls" id="controlsPanel">
           <div class="controls-head">
             <h2>回転ボタン</h2>
-            <span class="legend">通常 / 逆回転 / 180°</span>
+            <span class="legend" id="controlsLegend"></span>
           </div>
           <div class="face-grid" id="faceGrid">
             <div class="face-card" data-main-face="U">
@@ -900,41 +1063,97 @@
               <div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B'</button><button class="turn-btn" data-move="B2">B2</button></div>
             </div>
           </div>
+          <div class="fto-face-grid" id="ftoFaceGrid" hidden aria-label="FTOの面回転">
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="L">L</button><button class="turn-btn" data-move="L'">L'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="U">U</button><button class="turn-btn" data-move="U'">U'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="R">R</button><button class="turn-btn" data-move="R'">R'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="BL">BL</button><button class="turn-btn" data-move="BL'">BL'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="B">B</button><button class="turn-btn" data-move="B'">B'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="BR">BR</button><button class="turn-btn" data-move="BR'">BR'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="F">F</button><button class="turn-btn" data-move="F'">F'</button></div></div>
+            <div class="face-card fto-face-card"><div class="turns"><button class="turn-btn" data-move="D">D</button><button class="turn-btn" data-move="D'">D'</button></div></div>
+          </div>
+
           <div class="combo-section" aria-label="連続回転">
+            <div class="combo-heading">連続回転</div>
             <div class="combo-grid">
-              <div class="face-card combo-face-card" aria-label="左セクシー系">
+              <div class="face-card combo-face-card" data-combo-group="sexy" aria-label="左セクシー系">
                 <div class="combo-pair-buttons">
-                  <button class="combo-btn" type="button" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L' U' L U</span></button>
-                  <button class="combo-btn" type="button" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U' L' U L</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="leftSexy" data-sequence="L' U' L U"><span class="combo-name">左セクシー</span><span class="combo-alg">L' U' L U</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="leftReverseSexy" data-sequence="U' L' U L"><span class="combo-name">左逆セクシー</span><span class="combo-alg">U' L' U L</span></button>
                 </div>
               </div>
-              <div class="face-card combo-face-card" aria-label="右セクシー系">
+              <div class="face-card combo-face-card" data-combo-group="sexy" aria-label="右セクシー系">
                 <div class="combo-pair-buttons">
-                  <button class="combo-btn" type="button" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R' U'</span></button>
-                  <button class="combo-btn" type="button" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U' R'</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="rightSexy" data-sequence="R U R' U'"><span class="combo-name">右セクシー</span><span class="combo-alg">R U R' U'</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="rightReverseSexy" data-sequence="U R U' R'"><span class="combo-name">右逆セクシー</span><span class="combo-alg">U R U' R'</span></button>
                 </div>
               </div>
-              <div class="face-card combo-face-card" aria-label="左スレッジ系">
+              <div class="face-card combo-face-card" data-combo-group="sledge" aria-label="立方体のスレッジ・ヘッジ系">
                 <div class="combo-pair-buttons">
-                  <button class="combo-btn" type="button" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F' L' F</span></button>
-                  <button class="combo-btn" type="button" data-sequence="F' L F L'"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F' L F L'</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="leftSledge" data-sequence="L F' L' F"><span class="combo-name">左スレッジ</span><span class="combo-alg">L F' L' F</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="leftHedge" data-sequence="F' L F L'"><span class="combo-name">左ヘッジ</span><span class="combo-alg">F' L F L'</span></button>
                 </div>
               </div>
-              <div class="face-card combo-face-card" aria-label="右スレッジ系">
+              <div class="face-card combo-face-card" data-combo-group="sledge" aria-label="立方体のスレッジ・ヘッジ系">
                 <div class="combo-pair-buttons">
-                  <button class="combo-btn" type="button" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R' F R F'</span></button>
-                  <button class="combo-btn" type="button" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R' F' R</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="rightSledge" data-sequence="R' F R F'"><span class="combo-name">右スレッジ</span><span class="combo-alg">R' F R F'</span></button>
+                  <button class="combo-btn" type="button" data-combo-id="rightHedge" data-sequence="F R' F' R"><span class="combo-name">右ヘッジ</span><span class="combo-alg">F R' F' R</span></button>
+                </div>
+              </div>
+              <div class="face-card combo-face-card fto-combo-face-card" data-combo-group="fto-sledge" aria-label="FTOスレッジ系">
+                <div class="fto-combo-buttons">
+                  <button class="combo-btn" type="button" data-combo-id="ftoSledge"><span class="combo-name">スレッジ</span><span class="combo-alg"></span></button>
+                  <button class="combo-btn" type="button" data-combo-id="ftoReverseSledge"><span class="combo-name">逆スレッジ</span><span class="combo-alg"></span></button>
+                </div>
+              </div>
+              <div class="face-card combo-face-card fto-combo-face-card" data-combo-group="fto-sledge" aria-label="FTOヘッジ系">
+                <div class="fto-combo-buttons">
+                  <button class="combo-btn" type="button" data-combo-id="ftoHedge"><span class="combo-name">ヘッジ</span><span class="combo-alg"></span></button>
+                  <button class="combo-btn" type="button" data-combo-id="ftoReverseHedge"><span class="combo-name">逆ヘッジ</span><span class="combo-alg"></span></button>
                 </div>
               </div>
             </div>
           </div>
+
+          <div class="fto-wide-section" id="ftoWideSection" hidden aria-label="FTOの二層回転">
+            <div class="control-subhead">二層回転</div>
+            <div class="fto-wide-button-grid">
+              <div class="face-card fto-wide-face-card">
+                <div class="turns"><button class="turn-btn" data-move="Lw">l</button><button class="turn-btn" data-move="Lw'">l'</button></div>
+              </div>
+              <div class="face-card fto-wide-face-card">
+                <div class="turns"><button class="turn-btn" data-move="Uw">u</button><button class="turn-btn" data-move="Uw'">u'</button></div>
+              </div>
+              <div class="face-card fto-wide-face-card">
+                <div class="turns"><button class="turn-btn" data-move="Rw">r</button><button class="turn-btn" data-move="Rw'">r'</button></div>
+              </div>
+              <div class="face-card fto-wide-face-card">
+                <div class="turns"><button class="turn-btn" data-move="Fw">f</button><button class="turn-btn" data-move="Fw'">f'</button></div>
+              </div>
+              <div class="face-card fto-wide-face-card">
+                <div class="turns"><button class="turn-btn" data-move="Dw">d</button><button class="turn-btn" data-move="Dw'">d'</button></div>
+              </div>
+            </div>
+          </div>
+
           <div class="bottom-actions">
             <button id="undoButton" class="btn ghost">1手戻す</button>
+          </div>
+          <div class="fto-regrip-section" id="ftoRegripSection" hidden aria-label="FTOの持ち替え">
+            <div class="control-subhead">持ち替え</div>
+            <div class="fto-regrip-grid" id="ftoRegripGrid">
+              <div class="face-card"><div class="turns"><button class="turn-btn" data-move="Lv">Lv</button><button class="turn-btn" data-move="Lv'">Lv'</button></div></div>
+              <div class="face-card"><div class="turns"><button class="turn-btn" data-move="Uv">Uv</button><button class="turn-btn" data-move="Uv'">Uv'</button></div></div>
+              <div class="face-card"><div class="turns"><button class="turn-btn" data-move="Rv">Rv</button><button class="turn-btn" data-move="Rv'">Rv'</button></div></div>
+              <div class="face-card"><div class="turns"><button class="turn-btn" data-move="Bv">Bv</button><button class="turn-btn" data-move="Bv'">Bv'</button></div></div>
+              <div class="face-card"><div class="turns"><button class="turn-btn" data-move="T">T</button><button class="turn-btn" data-move="T'">T'</button></div></div>
+            </div>
           </div>
           <details id="extraTurns" class="extra-turns" open>
             <summary>追加回転（キューブ持ち替え・二層回転・中列回転）</summary>
             <div class="extra-grid">
-              <div class="control-subhead">キューブの持ち替え</div>
+              <div class="control-subhead">持ち替え</div>
               <div class="face-card">
                 <div class="turns"><button class="turn-btn" data-move="x">x</button><button class="turn-btn" data-move="x'">x'</button><button class="turn-btn" data-move="x2">x2</button></div>
               </div>
@@ -980,6 +1199,6 @@
     <footer>3D表示・回転処理は端末内で実行 · オフライン利用対応</footer>
   </main>
 
-  <script src="./cube-app.js" defer></script>
+  <script type="module" src="./cube-app.js?v=1"></script>
 </body>
 </html>

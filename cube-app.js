@@ -1,3 +1,10 @@
+import { CubeEngine, easeInOutCubic } from "./cube-engine.js?v=1";
+import { FtoEngine, FTO_FACE_COLORS, FTO_FACE_COLOR_LABELS, FtoGeometry, parseFtoMovePrefix } from "./fto-engine.js?v=1";
+import { normalizePuzzle, parseCSV } from "./algorithm-catalog.js?v=1";
+import { FTO_COMBO_PRESETS } from "./fto-combos.js?v=1";
+import { createPracticeSetup } from "./practice-setup.js?v=1";
+import { parseCubeMovePrefix } from "./algorithm-notation.js?v=1";
+
 /* Cube Practice - offline 3D cube engine (no external libraries) */
 (() => {
   "use strict";
@@ -5,10 +12,11 @@
   const STORAGE_KEY = "cube-practice-algorithms-v2";
   const LEGACY_STORAGE_KEY = "cube-practice-algorithms-v1";
   const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
+  const FTO_SETTINGS_STORAGE_KEY = "fto-practice-settings-v1";
   const PRACTICE_SELECTION_STORAGE_KEY = "cube-practice-selected-algorithms-v1";
   // Initial procedure catalog is published beside index.html on GitHub Pages.
   const DEFAULT_CSV_PATH = "./default_algorithms.csv";
-  const DEFAULT_CSV_META_KEY = "cube-practice-github-default-csv-v1";
+  const DEFAULT_CSV_META_KEY = "cube-practice-github-default-csv-v2";
   // Palette slots retain their familiar names, but every displayed color can be customized.
   // Opposite pairs remain fixed: white/yellow, red/orange, green/blue.
   const COLOR_DEFINITIONS = {
@@ -26,6 +34,14 @@
     frontColor: "green",
     palette: Object.fromEntries(Object.entries(COLOR_DEFINITIONS).map(([id, item]) => [id, item.defaultHex]))
   };
+  const DEFAULT_FTO_SETTINGS = { upFace: "U", frontFace: "F", faceColors: { ...FTO_FACE_COLORS } };
+  // Values used by v3 before the corrected default palette. Replace only
+  // unchanged legacy defaults when loading, preserving user-customized colors.
+  const LEGACY_FTO_FACE_COLORS_V3 = {
+    U: "#f7f7f2", F: "#ff8a22", R: "#8b4db5", L: "#2874d8",
+    D: "#ffd52a", B: "#d92f3a", BR: "#19a65b", BL: "#858585"
+  };
+  let ftoSettings = structuredCloneSafe(DEFAULT_FTO_SETTINGS);
   let cubeSettings = structuredCloneSafe(DEFAULT_CUBE_SETTINGS);
   let FACE_COLORS = {
     "+x": DEFAULT_CUBE_SETTINGS.palette.red,
@@ -34,11 +50,6 @@
     "-y": DEFAULT_CUBE_SETTINGS.palette.yellow,
     "+z": DEFAULT_CUBE_SETTINGS.palette.green,
     "-z": DEFAULT_CUBE_SETTINGS.palette.blue
-  };
-  const DIRECTIONS = {
-    "+x": [1, 0, 0], "-x": [-1, 0, 0],
-    "+y": [0, 1, 0], "-y": [0, -1, 0],
-    "+z": [0, 0, 1], "-z": [0, 0, -1]
   };
   const FACE_ORDER = ["+z", "-z", "+x", "-x", "+y", "-y"];
   const FACE_CLASSES = {
@@ -57,12 +68,44 @@
 
   let algorithms = [];
   let deleteAlgorithmSelection = new Set();
-  let practiceSelections = { "3x3x3": new Set(), "3x3x3-bld": new Set(), "2x2x2": new Set() };
+  let practiceSelections = { "3x3x3": new Set(), "3x3x3-bld": new Set(), "2x2x2": new Set(), "fto": new Set() };
+  let practiceCategoryFilter = null;
+  let deleteCategoryFilter = null;
   let currentAlgorithm = null;
   let currentMode = "3x3x3";
+
+  // The cube modes share CubeEngine. FTO uses its own independent geometry and turn engine.
+  const puzzleEngines = {
+    "3x3x3": CubeEngine,
+    "3x3x3-bld": CubeEngine,
+    "2x2x2": CubeEngine,
+    "fto": FtoEngine
+  };
+
+  const COMBO_PRESETS = {
+    cube: {
+      leftSexy: { name: "左セクシー", sequence: "L' U' L U" },
+      leftReverseSexy: { name: "左逆セクシー", sequence: "U' L' U L" },
+      rightSexy: { name: "右セクシー", sequence: "R U R' U'" },
+      rightReverseSexy: { name: "右逆セクシー", sequence: "U R U' R'" },
+      leftSledge: { name: "左スレッジ", sequence: "L F' L' F" },
+      leftHedge: { name: "左ヘッジ", sequence: "F' L F L'" },
+      rightSledge: { name: "右スレッジ", sequence: "R' F R F'" },
+      rightHedge: { name: "右ヘッジ", sequence: "F R' F' R" }
+    },
+    fto: FTO_COMBO_PRESETS
+  };
+
+  function getPuzzleEngine(puzzle = currentMode) {
+    const engine = puzzleEngines[puzzle];
+    if (!engine) throw new Error(`パズル「${puzzle}」のエンジンが登録されていません。`);
+    return engine;
+  }
   let inverseSetupMoves = [];
-  // U-face adjustment added after the algorithm scramble (used for display only).
+  // FTO OLP adjustments added after the TCP/algorithm scramble.
+  // Their inverses are shown before the current algorithm in the helper dialog.
   let postScrambleAuf = "";
+  let postScrambleRegrip = "";
   let userMoves = [];
   // When the user explicitly restores a completed cube, start subsequent moves
   // from the solved state while keeping the selected algorithm available.
@@ -249,18 +292,129 @@
     $("resetPaletteButton").addEventListener("click", resetPaletteToDefaults);
   }
 
-  function normalizePuzzle(value, fallback = "3x3x3") {
-    const normalized = String(value ?? "").trim().toLowerCase()
-      .replaceAll("×", "x").replace(/[\s_\-]/g, "");
-    if (["2x2", "2x2x2", "222", "2"].includes(normalized)) return "2x2x2";
-    if (["3x3x3bld", "3x3bld", "333bld", "3bld", "bld"].includes(normalized)) return "3x3x3-bld";
-    if (["3x3", "3x3x3", "333", "3", ""].includes(normalized)) return normalized ? "3x3x3" : fallback;
-    throw new Error(`対象モード「${value}」は認識できません。3x3x3、3x3x3 BLD、または2x2x2を指定してください。`);
+  function loadFtoSettings() {
+    ftoSettings = structuredCloneSafe(DEFAULT_FTO_SETTINGS);
+    try {
+      const raw = localStorage.getItem(FTO_SETTINGS_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved?.faceColors && typeof saved.faceColors === "object") {
+          for (const face of Object.keys(FTO_FACE_COLORS)) {
+            if (isValidHexColor(saved.faceColors[face])) {
+              const savedColor = saved.faceColors[face].toLowerCase();
+              ftoSettings.faceColors[face] = savedColor === LEGACY_FTO_FACE_COLORS_V3[face]
+                ? FTO_FACE_COLORS[face]
+                : savedColor;
+            }
+          }
+        }
+        if (Object.hasOwn(FTO_FACE_COLORS, saved?.upFace)) ftoSettings.upFace = saved.upFace;
+        if (Object.hasOwn(FTO_FACE_COLORS, saved?.frontFace)) ftoSettings.frontFace = saved.frontFace;
+      }
+    } catch (error) {
+      console.warn("FTO設定を読み込めませんでした", error);
+    }
+    normalizeFtoOrientationSettings();
   }
+
+  function normalizeFtoOrientationSettings() {
+    if (!Object.hasOwn(FTO_FACE_COLORS, ftoSettings.upFace)) ftoSettings.upFace = "U";
+    const validFrontFaces = FtoGeometry.getValidFrontFaces(ftoSettings.upFace);
+    if (!validFrontFaces.includes(ftoSettings.frontFace)) {
+      ftoSettings.frontFace = validFrontFaces.includes("F") ? "F" : validFrontFaces[0];
+    }
+  }
+
+  function saveFtoSettings() {
+    try {
+      localStorage.setItem(FTO_SETTINGS_STORAGE_KEY, JSON.stringify(ftoSettings));
+      const note = $("settingsNotice");
+      if (note) note.textContent = "FTOの色設定をこのブラウザに保存しました。";
+    } catch (error) {
+      const note = $("settingsNotice");
+      if (note) note.textContent = "FTOの色設定を保存できませんでした。ブラウザの保存領域を確認してください。";
+      console.warn("FTO設定を保存できませんでした", error);
+    }
+  }
+
+  function renderFtoOrientationSelects() {
+    const upSelect = $("ftoUpColorSelect");
+    const frontSelect = $("ftoFrontColorSelect");
+    if (!upSelect || !frontSelect) return;
+
+    upSelect.replaceChildren();
+    for (const face of Object.keys(FTO_FACE_COLORS)) {
+      const option = document.createElement("option");
+      option.value = face;
+      option.textContent = `${FTO_FACE_COLOR_LABELS[face]}（${ftoSettings.faceColors[face].toUpperCase()}）`;
+      upSelect.appendChild(option);
+    }
+    upSelect.value = ftoSettings.upFace;
+
+    frontSelect.replaceChildren();
+    for (const face of FtoGeometry.getValidFrontFaces(ftoSettings.upFace)) {
+      const option = document.createElement("option");
+      option.value = face;
+      option.textContent = `${FTO_FACE_COLOR_LABELS[face]}（${ftoSettings.faceColors[face].toUpperCase()}）`;
+      frontSelect.appendChild(option);
+    }
+    frontSelect.value = ftoSettings.frontFace;
+  }
+
+  function renderFtoSettings() {
+    renderFtoOrientationSelects();
+    document.querySelectorAll("[data-fto-palette-color]").forEach((input) => {
+      const face = input.dataset.ftoPaletteColor;
+      if (Object.hasOwn(ftoSettings.faceColors, face)) input.value = ftoSettings.faceColors[face];
+    });
+  }
+
+  function applyFtoSettings() {
+    saveFtoSettings();
+    renderCube();
+    updateStatus(stateIsSolved(buildCurrentState()));
+  }
+
+  function resetFtoPaletteToDefaults() {
+    ftoSettings.faceColors = { ...FTO_FACE_COLORS };
+    renderFtoSettings();
+    applyFtoSettings();
+    const note = $("settingsNotice");
+    if (note) note.textContent = "FTOの8色をデフォルト色に戻しました。設定を保存しました。";
+  }
+
+  function initializeFtoSettingsControls() {
+    renderFtoSettings();
+    $("ftoUpColorSelect").addEventListener("change", (event) => {
+      ftoSettings.upFace = event.target.value;
+      normalizeFtoOrientationSettings();
+      applyFtoSettings();
+      renderFtoSettings();
+    });
+    $("ftoFrontColorSelect").addEventListener("change", (event) => {
+      ftoSettings.frontFace = event.target.value;
+      normalizeFtoOrientationSettings();
+      applyFtoSettings();
+      renderFtoSettings();
+    });
+    document.querySelectorAll("[data-fto-palette-color]").forEach((input) => {
+      input.addEventListener("input", (event) => {
+        const face = event.target.dataset.ftoPaletteColor;
+        if (!Object.hasOwn(ftoSettings.faceColors, face) || !isValidHexColor(event.target.value)) return;
+        ftoSettings.faceColors[face] = event.target.value.toLowerCase();
+        applyFtoSettings();
+        renderFtoOrientationSelects();
+      });
+      input.addEventListener("change", saveFtoSettings);
+    });
+    $("resetFtoPaletteButton").addEventListener("click", resetFtoPaletteToDefaults);
+  }
+
 
   function puzzleLabel(puzzle) {
     if (puzzle === "2x2x2") return "2×2×2";
     if (puzzle === "3x3x3-bld") return "3×3×3 BLD";
+    if (puzzle === "fto") return "FTO";
     return "3×3×3";
   }
 
@@ -291,10 +445,10 @@
     const operationA = normalizeAlgorithmSource(rawCommutator.operationA);
     const operationB = normalizeAlgorithmSource(rawCommutator.operationB);
     if (!operationA || !operationB) throw new Error("コミュテーター情報の操作A・操作Bが不足しています。");
-    const setupMoves = setup ? parseAlgorithm(setup) : [];
-    const aMoves = parseAlgorithm(operationA);
-    const bMoves = parseAlgorithm(operationB);
-    const expanded = [...setupMoves, ...aMoves, ...bMoves, ...invertMoves(aMoves), ...invertMoves(bMoves), ...invertMoves(setupMoves)];
+    const setupMoves = setup ? parseAlgorithm(setup, puzzle) : [];
+    const aMoves = parseAlgorithm(operationA, puzzle);
+    const bMoves = parseAlgorithm(operationB, puzzle);
+    const expanded = [...setupMoves, ...aMoves, ...bMoves, ...invertMoves(aMoves, puzzle), ...invertMoves(bMoves, puzzle), ...invertMoves(setupMoves, puzzle)];
     const expandedState = makeSolvedState(puzzle);
     for (const move of expanded) applyMove(expandedState, move, puzzle);
     if (expanded.join(" ") !== normalizedMoves.join(" ")) {
@@ -308,7 +462,7 @@
     return index;
   }
 
-  function parseAlgorithm(source) {
+  function parseAlgorithm(source, puzzle = currentMode) {
     const input = String(source ?? "")
       .replace(/[’′＇]/g, "'")
       .replace(/Ｕ/g, "U").replace(/Ｄ/g, "D").replace(/Ｒ/g, "R")
@@ -367,10 +521,10 @@
             const commutator = [
                 ...left,
                 ...right,
-                ...invertMoves(left)
+                ...invertMoves(left, puzzle)
             ];
             if (separator === ",") {
-                commutator.push(...invertMoves(right));
+                commutator.push(...invertMoves(right, puzzle));
             }
             if (setup.length * 2 + commutator.length > 5000) {
                 throw new Error("手順が長すぎます。");
@@ -378,7 +532,7 @@
             result.push(
                 ...setup,
                 ...commutator,
-                ...invertMoves(setup)
+                ...invertMoves(setup, puzzle)
             );
             continue;
         }
@@ -393,16 +547,22 @@
           if (input[index] !== "]") throw new Error("括弧 ] が不足しています。");
           index++;
           if (!left.length || !right.length) throw new Error("交換子・共役子の中身が空です。");
-          result.push(...left, ...right, ...invertMoves(left));
-          if (separator === ",") result.push(...invertMoves(right));
+          result.push(...left, ...right, ...invertMoves(left, puzzle));
+          if (separator === ",") result.push(...invertMoves(right, puzzle));
           continue;
         }
 
-        const match = input.slice(index).match(/^([URFDLB](?:w)?|[urfdlb]|[MESxyz])(2'?|')?/);
-        if (!match) throw new Error(`「${ch}」は対応していない記号です。U/D/R/L/F/B、Uw/Fw/Rw/Lw/Dw/Bw、M/E/S、x/y/zを確認してください。`);
-        const token = match[0].replace(/2'$/, "2");
-        result.push(token);
-        index += match[0].length;
+        if (puzzle === "fto") {
+          const parsedMove = parseFtoMovePrefix(input.slice(index));
+          if (!parsedMove) throw new Error(`「${ch}」は対応していない記号です。対象パズルの回転記号を確認してください。`);
+          result.push(parsedMove.move);
+          index += parsedMove.length;
+        } else {
+          const parsedMove = parseCubeMovePrefix(input.slice(index));
+          if (!parsedMove) throw new Error(`「${ch}」は対応していない記号です。対象パズルの回転記号を確認してください。`);
+          result.push(parsedMove.move);
+          index += parsedMove.length;
+        }
       }
       return result;
     }
@@ -414,146 +574,34 @@
     return moves;
   }
 
-  function invertMove(move) {
-    if (move.endsWith("2")) return move;
+  function invertMove(move, puzzle = currentMode) {
+    if (puzzle !== "fto" && move.endsWith("2")) return move;
+    if (puzzle === "fto" && move === "T2") return "T2";
     return move.endsWith("'") ? move.slice(0, -1) : `${move}'`;
   }
 
-  function invertMoves(moves) {
-    // Every wide turn is represented by the corresponding outer-face and
-    // middle-slice layers. Therefore its inverse is the same wide token with
-    // the opposite suffix, including Dw' = D' + E'.
-    return [...moves].reverse().map(invertMove);
-  }
-
-  function getMoveSpec(base, size) {
-    const isWide = base.endsWith("w") || /^[urfdlb]$/.test(base);
-    if (isWide && size === "2x2x2") {
-      throw new Error("二層回転（Uw/Fw/Rw/Lw/Dw/Bw）は3×3×3系モードのみ対応しています。");
-    }
-    const face = base.endsWith("w") ? base[0].toUpperCase() : (isWide ? base.toUpperCase() : base);
-    const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
-    const allLayers = [...coords];
-    // Singmaster directions: a plain move is clockwise when looking
-    // directly at that face from outside the cube. With +x=right,
-    // +y=up and +z=front, U and D use the opposite signs from the old build.
-    const faceSpecs = {
-      U: { axis: "y", layers: [1], quarter: -1 },
-      D: { axis: "y", layers: [-1], quarter: 1 },
-      R: { axis: "x", layers: [1], quarter: -1 },
-      L: { axis: "x", layers: [-1], quarter: 1 },
-      F: { axis: "z", layers: [1], quarter: -1 },
-      B: { axis: "z", layers: [-1], quarter: 1 }
-    };
-    let spec;
-    if (faceSpecs[base]) {
-      spec = { ...faceSpecs[base], layers: [...faceSpecs[base].layers] };
-    } else if (isWide && faceSpecs[face]) {
-      const baseSpec = faceSpecs[face];
-      const sign = baseSpec.layers[0];
-      spec = { ...baseSpec, layers: size === "2x2x2" ? allLayers : [sign, 0] };
-    } else if (base === "M") {
-      if (size === "2x2x2") throw new Error("M回転は3×3×3系モードのみ対応しています。");
-      // MES convention: M turns in the same direction as L.
-      spec = { axis: "x", layers: [0], quarter: 1 };
-    } else if (base === "E") {
-      if (size === "2x2x2") throw new Error("E回転は3×3×3系モードのみ対応しています。");
-      // E turns in the same direction as D.
-      spec = { axis: "y", layers: [0], quarter: 1 };
-    } else if (base === "S") {
-      if (size === "2x2x2") throw new Error("S回転は3×3×3系モードのみ対応しています。");
-      // S turns in the same direction as F.
-      spec = { axis: "z", layers: [0], quarter: -1 };
-    } else if (base === "x") spec = { axis: "x", layers: allLayers, quarter: -1 }; // like R
-    else if (base === "y") spec = { axis: "y", layers: allLayers, quarter: -1 }; // like U
-    else if (base === "z") spec = { axis: "z", layers: allLayers, quarter: -1 }; // like F
-    else throw new Error(`回転 ${base} は対応していません。`);
-    return spec;
-  }
-
-  // Resolve a notation token into the layers and directions used by both
-  // state calculation and animation. Wide turns rotate the outer layer and
-  // the adjacent middle layer together.
-  function getMovePlan(move, size) {
-    const suffix = move.endsWith("2") ? "2" : (move.endsWith("'") ? "prime" : "normal");
-    const base = move.replace(/(2|')$/, "");
-
-    const spec = getMoveSpec(base, size);
-    const direction = spec.quarter * (suffix === "prime" ? -1 : 1);
-    const layerDirections = {};
-    for (const layer of spec.layers) layerDirections[String(layer)] = direction;
-    return {
-      axis: spec.axis,
-      layerDirections,
-      quarterTurns: suffix === "2" ? 2 : 1
-    };
-  }
-
-  function rotateVector(vector, axis, direction) {
-    const [x, y, z] = vector;
-    if (axis === "x") return direction > 0 ? [x, -z, y] : [x, z, -y];
-    if (axis === "y") return direction > 0 ? [z, y, -x] : [-z, y, x];
-    return direction > 0 ? [-y, x, z] : [y, -x, z];
-  }
-
-  // Continuous equivalent of rotateVector(), used only while a face turn animates.
-  // Positive angles follow the same right-handed axis convention as rotateVector().
-  function rotateVectorContinuous(vector, axis, angle) {
-    const [x, y, z] = vector;
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    if (axis === "x") return [x, y * c - z * s, y * s + z * c];
-    if (axis === "y") return [x * c + z * s, y, -x * s + z * c];
-    return [x * c - y * s, x * s + y * c, z];
-  }
-
-  function easeInOutCubic(value) {
-    return value < 0.5
-      ? 4 * value * value * value
-      : 1 - Math.pow(-2 * value + 2, 3) / 2;
-  }
-
-  function vectorKey(vector) {
-    const [x, y, z] = vector;
-    if (x === 1) return "+x";
-    if (x === -1) return "-x";
-    if (y === 1) return "+y";
-    if (y === -1) return "-y";
-    if (z === 1) return "+z";
-    return "-z";
-  }
-
-  function applyMove(state, move, size) {
-    const plan = getMovePlan(move, size);
-    for (const cubie of state) {
-      const direction = plan.layerDirections[String(cubie[plan.axis])];
-      if (!direction) continue;
-      for (let step = 0; step < plan.quarterTurns; step++) {
-        const rotated = rotateVector([cubie.x, cubie.y, cubie.z], plan.axis, direction);
-        [cubie.x, cubie.y, cubie.z] = rotated;
-        const nextStickers = {};
-        for (const [normal, color] of Object.entries(cubie.stickers)) {
-          nextStickers[vectorKey(rotateVector(DIRECTIONS[normal], plan.axis, direction))] = color;
-        }
-        cubie.stickers = nextStickers;
-      }
-    }
+  function invertMoves(moves, puzzle = currentMode) {
+    // FTO wide turns and whole-puzzle regrips invert by toggling the prime suffix.
+    return [...moves].reverse().map((move) => invertMove(move, puzzle));
   }
 
   function makeSolvedState(size) {
-    const coords = size === "2x2x2" ? [-1, 1] : [-1, 0, 1];
-    const state = [];
-    for (const x of coords) for (const y of coords) for (const z of coords) {
-      const stickers = {};
-      if (x === 1) stickers["+x"] = FACE_COLORS["+x"];
-      if (x === -1) stickers["-x"] = FACE_COLORS["-x"];
-      if (y === 1) stickers["+y"] = FACE_COLORS["+y"];
-      if (y === -1) stickers["-y"] = FACE_COLORS["-y"];
-      if (z === 1) stickers["+z"] = FACE_COLORS["+z"];
-      if (z === -1) stickers["-z"] = FACE_COLORS["-z"];
-      state.push({ id: `${x},${y},${z}`, home: [x, y, z], x, y, z, stickers });
-    }
-    return state;
+    if (size === "fto") return FtoEngine.makeSolvedState(ftoSettings.faceColors, ftoSettings);
+    return getPuzzleEngine(size).makeSolvedState(size, FACE_COLORS);
+  }
+
+  function applyMove(state, move, size) {
+    return getPuzzleEngine(size).applyMove(state, move, size);
+  }
+
+  function getMovePlan(move, size) {
+    if (size === "fto") return FtoEngine.getMovePlan(move, buildCurrentState());
+    return getPuzzleEngine(size).getMovePlan(move, size);
+  }
+
+  function stateIsSolved(state) {
+    if (currentMode === "fto") return FtoEngine.stateIsSolved(state, ftoSettings.faceColors);
+    return getPuzzleEngine().stateIsSolved(state, currentMode);
   }
 
   function buildCurrentState() {
@@ -561,22 +609,6 @@
     const baseMoves = solvedBaseActive ? userMoves : [...inverseSetupMoves, ...userMoves];
     for (const move of baseMoves) applyMove(state, move, currentMode);
     return state;
-  }
-
-  function stateIsSolved(state) {
-    const size = currentMode === "2x2x2" ? 2 : 3;
-    const faces = [
-      ["x", 1, "+x"], ["x", -1, "-x"],
-      ["y", 1, "+y"], ["y", -1, "-y"],
-      ["z", 1, "+z"], ["z", -1, "-z"]
-    ];
-    for (const [axis, side, normal] of faces) {
-      const faceColors = state
-        .filter((cubie) => cubie[axis] === side)
-        .map((cubie) => cubie.stickers[normal]);
-      if (faceColors.length !== size * size || faceColors.some((color) => !color || color !== faceColors[0])) return false;
-    }
-    return true;
   }
 
   function newIdForSaved() {
@@ -643,11 +675,6 @@
       previousMeta = null;
     }
 
-    if (!force && previousMeta?.loaded) {
-      updateDefaultCsvStatus(`初期CSV：${Number(previousMeta.count || 0).toLocaleString("ja-JP")}件を読み込み済み。最終読込：${previousMeta.loadedAt || "記録なし"}`);
-      return { skipped: true, count: previousMeta.count || 0 };
-    }
-
     const reloadButton = $("reloadDefaultCsvButton");
     if (reloadButton) {
       reloadButton.disabled = true;
@@ -660,6 +687,11 @@
       const response = await fetch(url.href, { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}：${DEFAULT_CSV_PATH} を取得できません。`);
       const csvText = await response.text();
+      const csvHash = stableHash(csvText);
+      if (!force && previousMeta?.loaded && previousMeta.csvHash === csvHash) {
+        updateDefaultCsvStatus(`初期CSV：${Number(previousMeta.count || 0).toLocaleString("ja-JP")}件を読み込み済み（変更なし）。最終確認：${previousMeta.loadedAt || "記録なし"}`);
+        return { skipped: true, count: previousMeta.count || 0 };
+      }
       const rows = parseCSV(csvText, { allowHeaderOnly: true, fallbackPuzzle: "3x3x3" });
       const importedDefaults = [];
       const seenKeys = new Set();
@@ -675,7 +707,7 @@
             throw new Error("algorithm（手順）が空です。");
           }
           const puzzle = normalizePuzzle(rawItem.puzzle ?? rawItem.mode, "3x3x3");
-          const moves = parseAlgorithm(rawItem.algorithm);
+          const moves = parseAlgorithm(rawItem.algorithm, puzzle);
           if (!moves.length) throw new Error("手順が空です。");
           const testState = makeSolvedState(puzzle);
           for (const move of moves) applyMove(testState, move, puzzle);
@@ -717,7 +749,7 @@
         duplicates: duplicatesInCsv + duplicatesWithUser,
         errors: errors.length,
         loadedAt,
-        csvHash: stableHash(csvText)
+        csvHash
       };
       localStorage.setItem(DEFAULT_CSV_META_KEY, JSON.stringify(meta));
 
@@ -732,7 +764,10 @@
 
       const errorText = errors.length ? `、不正 ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
       const duplicateText = meta.duplicates ? `、重複 ${meta.duplicates}件を除外` : "";
-      updateDefaultCsvStatus(`初期CSV：${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録${duplicateText}${errorText}。読込：${loadedAt}`, errors.length > 0);
+      const csvCounts = ["3x3x3", "3x3x3-bld", "2x2x2", "fto"].map((puzzle) =>
+        `${puzzleLabel(puzzle)} ${uniqueDefaults.filter((item) => item.puzzle === puzzle).length}件`
+      ).join(" / ");
+      updateDefaultCsvStatus(`初期CSV：${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録（${csvCounts}）${duplicateText}${errorText}。読込：${loadedAt}`, errors.length > 0);
       if (force) setNotice(`GitHubの初期CSVから${uniqueDefaults.length.toLocaleString("ja-JP")}件を登録しました。${duplicateText}${errorText}`, errors.length > 0);
       return { count: uniqueDefaults.length, errors: errors.length, duplicates: meta.duplicates };
     } catch (error) {
@@ -766,7 +801,7 @@
       console.warn("練習手順の選択状態を読み込めませんでした", error);
     }
 
-    for (const mode of ["3x3x3", "3x3x3-bld", "2x2x2"]) {
+    for (const mode of ["3x3x3", "3x3x3-bld", "2x2x2", "fto"]) {
       const validIds = new Set(algorithms.filter((item) => item.puzzle === mode).map((item) => item.id));
       // No built-in procedures are selected by default. Only restore explicit saved selections.
       const source = saved && Array.isArray(saved[mode]) ? saved[mode] : [];
@@ -780,7 +815,8 @@
       const data = {
         "3x3x3": [...practiceSelections["3x3x3"]],
         "3x3x3-bld": [...practiceSelections["3x3x3-bld"]],
-        "2x2x2": [...practiceSelections["2x2x2"]]
+        "2x2x2": [...practiceSelections["2x2x2"]],
+        "fto": [...practiceSelections["fto"]]
       };
       localStorage.setItem(PRACTICE_SELECTION_STORAGE_KEY, JSON.stringify(data));
     } catch (error) {
@@ -789,10 +825,67 @@
     updatePracticeSelectionSummary();
   }
 
+  function getItemCategory(item) {
+    const category = typeof item.category === "string" ? item.category.trim() : "";
+    return category || "その他";
+  }
+
+  const DELETE_CATEGORY_PUZZLE_ORDER = new Map([
+    ["3x3x3", 0],
+    ["3x3x3-bld", 1],
+    ["2x2x2", 2],
+    ["fto", 3]
+  ]);
+
+  function getUniqueCategories(items, sortByPuzzle = false) {
+    if (!sortByPuzzle) {
+      return [...new Set(items.map(getItemCategory))].sort((a, b) => a.localeCompare(b, "ja"));
+    }
+
+    // Keep one button per category. If a category is used by multiple puzzles,
+    // place it at the position of the first puzzle in the requested order.
+    const categoryPuzzleOrder = new Map();
+    for (const item of items) {
+      const category = getItemCategory(item);
+      const puzzleOrder = DELETE_CATEGORY_PUZZLE_ORDER.get(item.puzzle) ?? Number.MAX_SAFE_INTEGER;
+      const previousOrder = categoryPuzzleOrder.get(category);
+      if (previousOrder === undefined || puzzleOrder < previousOrder) {
+        categoryPuzzleOrder.set(category, puzzleOrder);
+      }
+    }
+
+    return [...categoryPuzzleOrder.entries()]
+      .sort(([categoryA, orderA], [categoryB, orderB]) =>
+        orderA - orderB || categoryA.localeCompare(categoryB, "ja")
+      )
+      .map(([category]) => category);
+  }
+
+  function renderCategoryFilterButtons(containerId, items, selectedCategory, sortByPuzzle = false) {
+    const container = $(containerId);
+    if (!container) return;
+    container.replaceChildren();
+
+    const categories = getUniqueCategories(items, sortByPuzzle);
+    const options = [{ value: "__all__", label: "すべて" }, ...categories.map((category) => ({ value: category, label: category }))];
+    for (const option of options) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn ghost small category-filter-button";
+      const active = option.value === "__all__" ? selectedCategory === null : option.value === selectedCategory;
+      if (active) button.classList.add("active");
+      button.dataset.categoryFilter = option.value;
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = option.label;
+      container.appendChild(button);
+    }
+  }
+
   function getModeAlgorithms() {
     const query = $("algorithmSearch").value.trim().toLocaleLowerCase();
     return algorithms.filter((item) => {
       if (item.puzzle !== currentMode) return false;
+      if (practiceCategoryFilter !== null && getItemCategory(item) !== practiceCategoryFilter) return false;
       if (!query) return true;
       return [item.name, item.category, item.algorithm, formatAlgorithmForDisplay(item)].some((value) => String(value || "").toLocaleLowerCase().includes(query));
     });
@@ -812,6 +905,11 @@
   function renderPracticeChecklist() {
     const list = $("practiceChecklist");
     if (!list) return;
+    const modeItems = algorithms.filter((item) => item.puzzle === currentMode);
+    if (practiceCategoryFilter !== null && !getUniqueCategories(modeItems).includes(practiceCategoryFilter)) {
+      practiceCategoryFilter = null;
+    }
+    renderCategoryFilterButtons("practiceCategoryFilters", modeItems, practiceCategoryFilter);
     const items = getModeAlgorithms();
     const selected = practiceSelections[currentMode];
     list.replaceChildren();
@@ -857,19 +955,25 @@
   function updateDataCounts() {
     const target = $("dataCounts");
     if (!target) return;
-    target.textContent = `3×3×3：${algorithms.filter((item) => item.puzzle === "3x3x3").length}件 / 3×3×3 BLD：${algorithms.filter((item) => item.puzzle === "3x3x3-bld").length}件 / 2×2×2：${algorithms.filter((item) => item.puzzle === "2x2x2").length}件`;
+    target.textContent = `3×3×3：${algorithms.filter((item) => item.puzzle === "3x3x3").length}件 / 3×3×3 BLD：${algorithms.filter((item) => item.puzzle === "3x3x3-bld").length}件 / 2×2×2：${algorithms.filter((item) => item.puzzle === "2x2x2").length}件 / FTO：${algorithms.filter((item) => item.puzzle === "fto").length}件`;
   }
 
   function getDeleteDialogItems() {
     const query = ($("deleteAlgorithmSearch")?.value || "").trim().toLocaleLowerCase();
-    return algorithms.filter((item) => !query ||
-      [item.name, item.category, item.algorithm, formatAlgorithmForDisplay(item), puzzleLabel(item.puzzle)]
-        .some((value) => String(value || "").toLocaleLowerCase().includes(query)));
+    return algorithms.filter((item) => {
+      if (deleteCategoryFilter !== null && getItemCategory(item) !== deleteCategoryFilter) return false;
+      return !query || [item.name, item.category, item.algorithm, formatAlgorithmForDisplay(item), puzzleLabel(item.puzzle)]
+        .some((value) => String(value || "").toLocaleLowerCase().includes(query));
+    });
   }
 
   function renderDeleteAlgorithmList() {
     const list = $("deleteAlgorithmList");
     if (!list) return;
+    if (deleteCategoryFilter !== null && !getUniqueCategories(algorithms).includes(deleteCategoryFilter)) {
+      deleteCategoryFilter = null;
+    }
+    renderCategoryFilterButtons("deleteCategoryFilters", algorithms, deleteCategoryFilter, true);
     const items = getDeleteDialogItems();
     list.replaceChildren();
 
@@ -950,6 +1054,8 @@
         cancelMoveAnimations();
         currentAlgorithm = null;
         inverseSetupMoves = [];
+        postScrambleAuf = "";
+        postScrambleRegrip = "";
         userMoves = [];
         solvedBaseActive = false;
         const nextId = renderAlgorithmOptions();
@@ -1029,6 +1135,19 @@
   }
 
   function generateScramble() {
+    if (currentMode === "fto") {
+      const faces = ["U", "D", "F", "B", "L", "R", "BL", "BR"];
+      const oppositeFace = { U: "D", D: "U", F: "B", B: "F", L: "BR", BR: "L", R: "BL", BL: "R" };
+      const moves = [];
+      let previousFace = "";
+      while (moves.length < 20) {
+        const available = faces.filter((face) => face !== previousFace && face !== oppositeFace[previousFace]);
+        const face = available[Math.floor(Math.random() * available.length)];
+        moves.push(face + (Math.random() < 0.5 ? "" : "'"));
+        previousFace = face;
+      }
+      return moves;
+    }
     const length = currentMode === "2x2x2" ? 11 : 20;
     const faces = ["U", "D", "R", "L", "F", "B"];
     const axisForFace = { U: "y", D: "y", R: "x", L: "x", F: "z", B: "z" };
@@ -1048,6 +1167,7 @@
   function startRandomScramble() {
     cancelMoveAnimations();
     postScrambleAuf = "";
+    postScrambleRegrip = "";
     const scrambleMoves = generateScramble();
     currentAlgorithm = {
       id: `scramble-${Date.now()}`,
@@ -1095,12 +1215,49 @@
     return select.value;
   }
 
+  function renderComboButtons() {
+    const comboSection = document.querySelector(".combo-section");
+    if (!comboSection) return;
+    const isFto = currentMode === "fto";
+    const preset = isFto ? COMBO_PRESETS.fto : COMBO_PRESETS.cube;
+
+    comboSection.hidden = false;
+    comboSection.querySelectorAll(".combo-face-card").forEach((card) => {
+      card.hidden = isFto
+        ? card.dataset.comboGroup !== "fto-sledge"
+        : card.dataset.comboGroup === "fto-sledge";
+    });
+    comboSection.querySelectorAll("[data-combo-id]").forEach((button) => {
+      const definition = preset[button.dataset.comboId];
+      button.hidden = !definition;
+      if (!definition) return;
+      button.dataset.sequence = definition.sequence;
+      const name = button.querySelector(".combo-name");
+      const algorithm = button.querySelector(".combo-alg");
+      if (name) name.textContent = definition.name;
+      if (algorithm) algorithm.textContent = definition.sequence;
+    });
+  }
+
   function setModeUI() {
+    document.body.classList.toggle("fto-mode", currentMode === "fto");
     $("mode333").classList.toggle("active", currentMode === "3x3x3");
     $("mode333bld").classList.toggle("active", currentMode === "3x3x3-bld");
     $("mode222").classList.toggle("active", currentMode === "2x2x2");
-    $("puzzleEyebrow").textContent = `3D CUBE · ${puzzleLabel(currentMode)}`;
+    $("modeFto").classList.toggle("active", currentMode === "fto");
+    $("puzzleEyebrow").textContent = currentMode === "fto" ? "3D PUZZLE · FTO" : `3D CUBE · ${puzzleLabel(currentMode)}`;
     $("newPuzzle").value = currentMode;
+    $("faceGrid").hidden = currentMode === "fto";
+    $("ftoFaceGrid").hidden = currentMode !== "fto";
+    $("extraTurns").hidden = currentMode === "fto";
+    renderComboButtons();
+    $("controlsLegend").textContent = currentMode === "fto" ? "回転記号はCIF表記" : "";
+    $("cubeOrientationSettingsBlock").hidden = currentMode === "fto";
+    $("cubePaletteSettingsBlock").hidden = currentMode === "fto";
+    $("ftoOrientationSettingsBlock").hidden = currentMode !== "fto";
+    $("ftoPaletteSettingsBlock").hidden = currentMode !== "fto";
+    $("ftoRegripSection").hidden = currentMode !== "fto";
+    $("ftoWideSection").hidden = currentMode !== "fto";
     document.querySelectorAll('[data-slice-move="true"]').forEach((button) => {
       button.disabled = currentMode === "2x2x2";
       button.title = button.disabled ? "M/E/S回転は3×3×3系モードのみ対応しています" : "";
@@ -1113,9 +1270,12 @@
 
   function updateStatus(isSolved) {
     const completed = isSolved && moveQueue.length === 0 && !activeAnimation;
-    status.classList.toggle("done", completed && Boolean(currentAlgorithm));
-    statusText.textContent = !currentAlgorithm ? "手順未選択" : (completed ? "完成！" : ((userMoves.length || activeAnimation || moveQueue.length) ? "練習中" : "練習開始"));
-    successBanner.classList.toggle("show", completed && Boolean(currentAlgorithm));
+    // FTO can be freely practiced without selecting a saved algorithm. Show
+    // its solved notification whenever the actual puzzle state is complete.
+    const showCompletion = completed && (Boolean(currentAlgorithm) || currentMode === "fto");
+    status.classList.toggle("done", showCompletion);
+    statusText.textContent = showCompletion ? "完成！" : (!currentAlgorithm ? "手順未選択" : ((userMoves.length || activeAnimation || moveQueue.length) ? "練習中" : "練習開始"));
+    successBanner.classList.toggle("show", showCompletion);
   }
 
   function renderHistory() {
@@ -1138,148 +1298,17 @@
     moveList.scrollTop = moveList.scrollHeight;
   }
 
-  const FACE_GEOMETRY = {
-    "+x": { normal: [1, 0, 0], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [h,a,b] },
-    "-x": { normal: [-1, 0, 0], corners: [[-1,-1],[-1,1],[1,1],[1,-1]], point: (a,b,h) => [-h,a,b] },
-    "+y": { normal: [0, 1, 0], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [b,h,a] },
-    "-y": { normal: [0, -1, 0], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [a,-h,b] },
-    "+z": { normal: [0, 0, 1], corners: [[-1,-1],[1,-1],[1,1],[-1,1]], point: (a,b,h) => [a,b,h] },
-    "-z": { normal: [0, 0, -1], corners: [[-1,-1],[-1,1],[1,1],[1,-1]], point: (a,b,h) => [a,b,-h] }
-  };
-
-  function rotateForCamera(vector) {
-    const [x, y, z] = vector;
-    const ry = cameraY * Math.PI / 180;
-    const rx = cameraX * Math.PI / 180;
-    const cosY = Math.cos(ry), sinY = Math.sin(ry);
-    const x1 = cosY * x + sinY * z;
-    const z1 = -sinY * x + cosY * z;
-    const cosX = Math.cos(rx), sinX = Math.sin(rx);
-    const y2 = cosX * y - sinX * z1;
-    const z2 = sinX * y + cosX * z1;
-    return [x1, y2, z2];
-  }
-
-  function polygonPath(context, points) {
-    context.beginPath();
-    context.moveTo(points[0][0], points[0][1]);
-    for (let i = 1; i < points.length; i++) context.lineTo(points[i][0], points[i][1]);
-    context.closePath();
-  }
-
-  function shadeSticker(hex, factor) {
-    const value = hex.replace("#", "");
-    const r = parseInt(value.slice(0, 2), 16);
-    const g = parseInt(value.slice(2, 4), 16);
-    const b = parseInt(value.slice(4, 6), 16);
-    const adjust = (component) => Math.max(0, Math.min(255, Math.round(component * factor)));
-    return `rgb(${adjust(r)}, ${adjust(g)}, ${adjust(b)})`;
-  }
 
   function renderCube() {
-    if (!cubeCanvas || !cubeContext) return;
-    const state = buildCurrentState();
-    const cssWidth = Math.max(1, cubeCanvas.clientWidth || viewer.clientWidth || 360);
-    const cssHeight = Math.max(1, cubeCanvas.clientHeight || viewer.clientHeight || 390);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const pixelWidth = Math.round(cssWidth * dpr);
-    const pixelHeight = Math.round(cssHeight * dpr);
-    if (cubeCanvas.width !== pixelWidth || cubeCanvas.height !== pixelHeight) {
-      cubeCanvas.width = pixelWidth;
-      cubeCanvas.height = pixelHeight;
-    }
-
-    const ctx = cubeContext;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cssWidth, cssHeight);
-
-    // Paint the viewer background onto the canvas so rendering is consistent
-    // even when the canvas is composited independently by the browser.
-    const background = ctx.createRadialGradient(cssWidth * 0.5, cssHeight * 0.42, 8, cssWidth * 0.5, cssHeight * 0.48, Math.max(cssWidth, cssHeight) * 0.72);
-    background.addColorStop(0, "#263a55");
-    background.addColorStop(0.7, "#172438");
-    background.addColorStop(1, "#101827");
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, cssWidth, cssHeight);
-
-    // Draw a subtle grounding shadow behind the outer stickers.
-    const shadow = ctx.createRadialGradient(cssWidth * 0.5, cssHeight * 0.70, 4, cssWidth * 0.5, cssHeight * 0.70, cssWidth * 0.34);
-    shadow.addColorStop(0, "rgba(0,0,0,.34)");
-    shadow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = shadow;
-    ctx.beginPath();
-    ctx.ellipse(cssWidth * 0.5, cssHeight * 0.66, cssWidth * 0.30, cssHeight * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const n = currentMode === "2x2x2" ? 2 : 3;
-    const centerSpacing = n === 2 ? 0.75 : 1.03;
-    const half = n === 2 ? 0.72 : 0.485;
-    const faceInset = n === 2 ? 0.035 : 0.026;
-    const tileHalf = half - faceInset;
-    const cameraDistance = 7.5;
-    const focalLength = Math.min(cssWidth, cssHeight) * 0.95;
-    const facesToDraw = [];
-
-    const project = (worldPoint) => {
-      const [x, y, z] = rotateForCamera(worldPoint);
-      const depth = cameraDistance - z;
-      const scale = focalLength / depth;
-      return [cssWidth * 0.5 + x * scale, cssHeight * 0.52 - y * scale, z];
-    };
-
-    const animation = activeAnimation;
-    const animationAngle = animation ? animation.angle * animation.progress : 0;
-
-    for (const cubie of state) {
-      const layerDirection = animation ? (animation.layerDirections[String(cubie[animation.axis])] || 0) : 0;
-      const isTurning = Boolean(animation && layerDirection);
-      const cubieAnimationAngle = animationAngle * layerDirection;
-      const center = [cubie.x * centerSpacing, cubie.y * centerSpacing, cubie.z * centerSpacing];
-      for (const [normalKey, color] of Object.entries(cubie.stickers)) {
-        const geometry = FACE_GEOMETRY[normalKey];
-        if (!geometry || !color) continue;
-        const worldNormal = isTurning
-          ? rotateVectorContinuous(geometry.normal, animation.axis, cubieAnimationAngle)
-          : geometry.normal;
-        const cameraNormal = rotateForCamera(worldNormal);
-        // Only draw outward-facing stickers. Hidden/internal faces are never drawn.
-        if (cameraNormal[2] <= 0.015) continue;
-        const worldPoints = geometry.corners.map(([a, b]) => {
-          const local = geometry.point(a * tileHalf, b * tileHalf, half);
-          const worldPoint = [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
-          return isTurning
-            ? rotateVectorContinuous(worldPoint, animation.axis, cubieAnimationAngle)
-            : worldPoint;
-        });
-        const projected = worldPoints.map(project);
-        const averageDepth = projected.reduce((sum, point) => sum + point[2], 0) / projected.length;
-        const brightness = 0.82 + 0.18 * Math.min(1, Math.max(0, cameraNormal[2]));
-        facesToDraw.push({ points: projected, depth: averageDepth, color, fill: shadeSticker(color, brightness) });
-      }
-    }
-
-    // Painter's order: far faces first, near faces last.
-    facesToDraw.sort((a, b) => a.depth - b.depth);
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    for (const face of facesToDraw) {
-      polygonPath(ctx, face.points);
-      ctx.fillStyle = face.fill;
-      ctx.fill();
-      // Dark outlines create the cubie gaps without exposing colored inner faces.
-      ctx.strokeStyle = "#101722";
-      ctx.lineWidth = Math.max(2.5, Math.min(5, cssWidth * 0.009));
-      ctx.stroke();
-
-      // A small inset highlight gives the stickers a clean, slightly beveled edge.
-      const centerX = face.points.reduce((sum, p) => sum + p[0], 0) / 4;
-      const centerY = face.points.reduce((sum, p) => sum + p[1], 0) / 4;
-      const insetPoints = face.points.map(([x, y]) => [centerX + (x - centerX) * 0.965, centerY + (y - centerY) * 0.965]);
-      polygonPath(ctx, insetPoints);
-      ctx.strokeStyle = "rgba(255,255,255,.12)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
+    getPuzzleEngine().render(buildCurrentState(), {
+      cubeCanvas,
+      cubeContext,
+      viewer,
+      cameraX,
+      cameraY,
+      activeAnimation,
+      currentMode
+    });
   }
 
   function updateAfterMove() {
@@ -1295,6 +1324,7 @@
     userMoves = [];
     inverseSetupMoves = [];
     postScrambleAuf = "";
+    postScrambleRegrip = "";
     solvedBaseActive = false;
     if (!selected) {
       $("algorithmName").textContent = "手順がありません";
@@ -1305,22 +1335,36 @@
       return;
     }
     try {
-      const parsed = parseAlgorithm(selected.algorithm);
+      const parsed = parseAlgorithm(selected.algorithm, currentMode);
       // Validate each move against the selected puzzle before storing it.
       const testState = makeSolvedState(currentMode);
       for (const move of parsed) applyMove(testState, move, currentMode);
       const coreScramble = invertMoves(parsed);
-      if (selected.puzzle === "3x3x3-bld") {
-        // BLD practice keeps the exact setup sequence; no random U adjustment.
-        inverseSetupMoves = coreScramble;
-      } else {
-        // Independently add none / U / U' / U2 at both ends, each at 25%.
-        // Keep only the AUF added after the scramble for the current-algorithm display.
-        const randomAuf = () => ["", "U", "U'", "U2"][Math.floor(Math.random() * 4)];
-        const preScrambleAuf = randomAuf();
-        postScrambleAuf = randomAuf();
-        inverseSetupMoves = [preScrambleAuf, ...coreScramble, postScrambleAuf].filter(Boolean);
+      const isFtoOlp = currentMode === "fto" && String(selected.category || "").trim().toUpperCase() === "OLP";
+      let tcpInverseSequences = [];
+      if (isFtoOlp) {
+        const tcpItems = algorithms.filter((item) =>
+          item.puzzle === "fto" && String(item.category || "").trim().toUpperCase() === "TCP"
+        );
+        tcpInverseSequences = tcpItems.flatMap((item) => {
+          try {
+            const tcpMoves = parseAlgorithm(item.algorithm, "fto");
+            const tcpTestState = makeSolvedState("fto");
+            for (const move of tcpMoves) applyMove(tcpTestState, move, "fto");
+            return [invertMoves(tcpMoves, "fto")];
+          } catch (error) {
+            console.warn(`TCP手順「${item.name}」を抽選対象から除外しました。`, error);
+            return [];
+          }
+        });
       }
+      const practiceSetup = createPracticeSetup(selected.puzzle, coreScramble, Math.random, {
+        category: selected.category,
+        tcpInverseSequences
+      });
+      inverseSetupMoves = practiceSetup.inverseSetupMoves;
+      postScrambleAuf = practiceSetup.postScrambleAuf || "";
+      postScrambleRegrip = practiceSetup.postScrambleRegrip || "";
       // Build once now to catch any unsupported inverse move as well.
       buildCurrentState();
       $("algorithmName").textContent = `${selected.name} · ${selected.category || "その他"}`;
@@ -1332,6 +1376,8 @@
     } catch (error) {
       currentAlgorithm = null;
       inverseSetupMoves = [];
+      postScrambleAuf = "";
+      postScrambleRegrip = "";
       renderCube();
       setNotice(`手順を読み込めません：${error.message}`, true);
     }
@@ -1347,6 +1393,8 @@
     else {
       currentAlgorithm = null;
       inverseSetupMoves = [];
+      postScrambleAuf = "";
+      postScrambleRegrip = "";
       userMoves = [];
       solvedBaseActive = false;
       renderCube();
@@ -1372,12 +1420,11 @@
 
     activeAnimation = {
       move,
-      axis: plan.axis,
-      layerDirections: { ...plan.layerDirections },
-      angle: plan.quarterTurns * Math.PI / 2,
+      ...plan,
+      angle: plan.angle ?? plan.quarterTurns * Math.PI / 2,
       progress: 0,
       startedAt: performance.now(),
-      duration: plan.quarterTurns === 2 ? HALF_TURN_DURATION_MS : TURN_DURATION_MS
+      duration: plan.duration ?? (plan.quarterTurns === 2 ? HALF_TURN_DURATION_MS : TURN_DURATION_MS)
     };
     statusText.textContent = "回転中";
     animationFrameId = requestAnimationFrame(animateMoveFrame);
@@ -1452,7 +1499,7 @@
     updateAfterMove();
   }
 
-  function getCommutatorDefinitionForRegistration() {
+  function getCommutatorDefinitionForRegistration(puzzle = currentMode) {
     if (!$("commutatorMode").checked) return null;
     const setup = normalizeAlgorithmSource($("newSetup").value);
     const operationA = normalizeAlgorithmSource($("newOperationA").value);
@@ -1461,22 +1508,22 @@
       throw new Error("操作Aと操作Bを入力してください。セットアップは空欄でも登録できます。");
     }
     // Validate now so invalid source is rejected before saving metadata.
-    if (setup) parseAlgorithm(setup);
-    parseAlgorithm(operationA);
-    parseAlgorithm(operationB);
+    if (setup) parseAlgorithm(setup, puzzle);
+    parseAlgorithm(operationA, puzzle);
+    parseAlgorithm(operationB, puzzle);
     return { setup, operationA, operationB };
   }
 
-  function expandCommutatorDefinition(commutator) {
-    const setup = commutator.setup ? parseAlgorithm(commutator.setup) : [];
-    const operationA = parseAlgorithm(commutator.operationA);
-    const operationB = parseAlgorithm(commutator.operationB);
-    return [...setup, ...operationA, ...operationB, ...invertMoves(operationA), ...invertMoves(operationB), ...invertMoves(setup)];
+  function expandCommutatorDefinition(commutator, puzzle = currentMode) {
+    const setup = commutator.setup ? parseAlgorithm(commutator.setup, puzzle) : [];
+    const operationA = parseAlgorithm(commutator.operationA, puzzle);
+    const operationB = parseAlgorithm(commutator.operationB, puzzle);
+    return [...setup, ...operationA, ...operationB, ...invertMoves(operationA, puzzle), ...invertMoves(operationB, puzzle), ...invertMoves(setup, puzzle)];
   }
 
-  function getMovesForAlgorithmRegistration(commutator = null) {
-    if (!$("commutatorMode").checked) return parseAlgorithm($("newAlgorithm").value.trim());
-    return expandCommutatorDefinition(commutator || getCommutatorDefinitionForRegistration());
+  function getMovesForAlgorithmRegistration(commutator = null, puzzle = currentMode) {
+    if (!$("commutatorMode").checked) return parseAlgorithm($("newAlgorithm").value.trim(), puzzle);
+    return expandCommutatorDefinition(commutator || getCommutatorDefinitionForRegistration(puzzle), puzzle);
   }
 
   function updateCommutatorFormState() {
@@ -1495,8 +1542,8 @@
       return;
     }
     try {
-      const commutator = getCommutatorDefinitionForRegistration();
-      const moves = getMovesForAlgorithmRegistration(commutator);
+      const commutator = getCommutatorDefinitionForRegistration(puzzle);
+      const moves = getMovesForAlgorithmRegistration(commutator, puzzle);
       const testState = makeSolvedState(puzzle);
       for (const move of moves) applyMove(testState, move, puzzle);
       const normalized = moves.join(" ");
@@ -1571,54 +1618,6 @@
     setNotice(`${algorithms.length}件の手順をCSVで書き出しました。`);
   }
 
-  function parseCSV(text, options = {}) {
-    const allowHeaderOnly = Boolean(options.allowHeaderOnly);
-    const fallbackPuzzle = options.fallbackPuzzle || currentMode;
-    const rows = [];
-    let row = [];
-    let field = "";
-    let quoted = false;
-    const input = text.replace(/^\uFEFF/, "");
-    for (let i = 0; i < input.length; i++) {
-      const char = input[i];
-      if (quoted) {
-        if (char === '"' && input[i + 1] === '"') { field += '"'; i++; }
-        else if (char === '"') quoted = false;
-        else field += char;
-      } else if (char === '"' && field.length === 0) quoted = true;
-      else if (char === ",") { row.push(field); field = ""; }
-      else if (char === "\n") { row.push(field.replace(/\r$/, "")); rows.push(row); row = []; field = ""; }
-      else field += char;
-    }
-    if (quoted) throw new Error("CSVの引用符が閉じられていません。");
-    if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
-    const nonEmptyRows = rows.filter((r) => r.some((cell) => String(cell).trim() !== ""));
-    if (nonEmptyRows.length < (allowHeaderOnly ? 1 : 2)) throw new Error("CSVにヘッダー" + (allowHeaderOnly ? "を" : "とデータ行を") + "用意してください。");
-    const normalizeHeader = (header) => String(header).trim().toLowerCase().replace(/[\s_\-]/g, "");
-    const headers = nonEmptyRows[0].map(normalizeHeader);
-    const findColumn = (...names) => headers.findIndex((h) => names.includes(h));
-    const nameCol = findColumn("name", "手順名", "名称");
-    const categoryCol = findColumn("category", "分類", "カテゴリ");
-    const algCol = findColumn("algorithm", "alg", "手順", "アルゴリズム");
-    const puzzleCol = findColumn("puzzle", "mode", "サイズ", "対象モード");
-    const setupCol = findColumn("setup", "セットアップ");
-    const operationACol = findColumn("operationa", "操作a");
-    const operationBCol = findColumn("operationb", "操作b");
-    if (nameCol < 0 || algCol < 0) throw new Error("CSVのヘッダーに name と algorithm が必要です。");
-    if (nonEmptyRows.length === 1 && allowHeaderOnly) return [];
-    return nonEmptyRows.slice(1).map((r) => {
-      const operationA = operationACol >= 0 ? String(r[operationACol] ?? "").trim() : "";
-      const operationB = operationBCol >= 0 ? String(r[operationBCol] ?? "").trim() : "";
-      const setup = setupCol >= 0 ? String(r[setupCol] ?? "").trim() : "";
-      return {
-        name: r[nameCol] ?? "",
-        category: categoryCol >= 0 ? (r[categoryCol] ?? "") : "その他",
-        algorithm: r[algCol] ?? "",
-        puzzle: puzzleCol >= 0 && String(r[puzzleCol] ?? "").trim() ? r[puzzleCol] : fallbackPuzzle,
-        ...(operationA && operationB ? { commutator: { setup, operationA, operationB } } : {})
-      };
-    });
-  }
 
   function isDuplicate(candidate, existingItems) {
     return existingItems.some((item) => item.puzzle === candidate.puzzle && item.name === candidate.name &&
@@ -1630,7 +1629,7 @@
       const text = await file.text();
       let rows;
       const extension = file.name.split(".").pop().toLowerCase();
-      if (extension === "csv") rows = parseCSV(text);
+      if (extension === "csv") rows = parseCSV(text, { fallbackPuzzle: currentMode });
       else {
         const parsed = JSON.parse(text);
         rows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.algorithms) ? parsed.algorithms : null);
@@ -1647,7 +1646,7 @@
           }
           const fallbackPuzzle = extension === "csv" ? currentMode : "3x3x3";
           const puzzle = normalizePuzzle(rawItem.puzzle ?? rawItem.mode, fallbackPuzzle);
-          const moves = parseAlgorithm(rawItem.algorithm);
+          const moves = parseAlgorithm(rawItem.algorithm, puzzle);
           const testState = makeSolvedState(puzzle);
           for (const move of moves) applyMove(testState, move, puzzle);
           const commutator = normalizeCommutatorMetadata(rawItem.commutator, moves, puzzle);
@@ -1677,7 +1676,7 @@
       renderPracticeChecklist();
       updateDataCounts();
       const errorSummary = errors.length ? `、エラー ${errors.length}件（${errors.slice(0, 2).join(" / ")}）` : "";
-      setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 3×3×3 BLD ${algorithms.filter((a) => a.puzzle === "3x3x3-bld").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件`, errors.length > 0);
+      setNotice(`${imported.length}件を追加、重複 ${duplicates}件をスキップ${errorSummary}。合計：3×3×3 ${algorithms.filter((a) => a.puzzle === "3x3x3").length}件 / 3×3×3 BLD ${algorithms.filter((a) => a.puzzle === "3x3x3-bld").length}件 / 2×2×2 ${algorithms.filter((a) => a.puzzle === "2x2x2").length}件 / FTO ${algorithms.filter((a) => a.puzzle === "fto").length}件`, errors.length > 0);
     } catch (error) {
       setNotice(`読み込みできません：${error.message}`, true);
     } finally {
@@ -1756,8 +1755,20 @@
     window.addEventListener("offline", updateNetworkLabel);
 
     if ("serviceWorker" in navigator && location.protocol.startsWith("https")) {
-      navigator.serviceWorker.register("./service-worker.js")
-        .then(() => navigator.serviceWorker.ready)
+      navigator.serviceWorker.register("./service-worker.js", {
+        // Always check the worker script against the network, not the HTTP cache.
+        updateViaCache: "none"
+      })
+        .then(async (registration) => {
+          // Ask the browser to check for a newer Service Worker on each app launch.
+          // A failed check while offline must not prevent the existing worker from being used.
+          try {
+            await registration.update();
+          } catch (error) {
+            console.warn("Service Worker update check failed:", error);
+          }
+          return navigator.serviceWorker.ready;
+        })
         .then(() => {
           label.textContent = navigator.onLine ? "オフライン利用準備OK" : "オフライン動作中";
         })
@@ -1774,8 +1785,10 @@
     try {
       if (!cubeCanvas || !cubeContext) throw new Error("Canvas 2Dを初期化できません。このブラウザでCanvasが利用可能か確認してください。");
       loadCubeSettings();
+      loadFtoSettings();
       algorithms = readSavedAlgorithms();
       initializeCubeSettingsControls();
+      initializeFtoSettingsControls();
       updateCommutatorFormState();
       initializeCameraControls();
       const extraTurns = $("extraTurns");
@@ -1822,15 +1835,20 @@
 
   $("showCurrentAlgorithmButton").addEventListener("click", () => {
     $("currentAlgorithmDialogName").textContent = $("algorithmName").textContent;
+    const inversePostScrambleRegrip = postScrambleRegrip ? invertMove(postScrambleRegrip) : "";
     const inversePostScrambleAuf = postScrambleAuf ? invertMove(postScrambleAuf) : "";
-    const prefix = inversePostScrambleAuf ? `(${inversePostScrambleAuf}) ` : "";
-    $("currentAlgorithmDialogText").textContent = `${prefix}${$("algorithmText").textContent}`;
+    const prefix = [inversePostScrambleRegrip, inversePostScrambleAuf]
+      .filter(Boolean)
+      .map((move) => `(${move})`)
+      .join(" ");
+    $("currentAlgorithmDialogText").textContent = `${prefix ? `${prefix} ` : ""}${$("algorithmText").textContent}`;
     openDialog(currentAlgorithmDialog);
   });
   bindDialogClose(currentAlgorithmDialog, ["closeCurrentAlgorithmDialogButton"]);
 
   $("openSettingsButton").addEventListener("click", () => {
     renderCubeSettings();
+    renderFtoSettings();
     openDialog(settingsDialog);
   });
   bindDialogClose(settingsDialog, ["closeSettingsButton"]);
@@ -1844,6 +1862,7 @@
 
   $("openDeleteAlgorithmsButton").addEventListener("click", () => {
     deleteAlgorithmSelection.clear();
+    deleteCategoryFilter = null;
     $("deleteAlgorithmSearch").value = "";
     $("deleteAlgorithmsNotice").textContent = "";
     $("deleteAlgorithmsNotice").classList.remove("error");
@@ -1852,6 +1871,12 @@
   });
   bindDialogClose(deleteAlgorithmsDialog, ["closeDeleteAlgorithmsDialogButton", "closeDeleteAlgorithmsDialogFooterButton"]);
   $("deleteAlgorithmSearch").addEventListener("input", renderDeleteAlgorithmList);
+  $("deleteCategoryFilters").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-category-filter]");
+    if (!button) return;
+    deleteCategoryFilter = button.dataset.categoryFilter === "__all__" ? null : button.dataset.categoryFilter;
+    renderDeleteAlgorithmList();
+  });
   $("deleteAlgorithmList").addEventListener("change", (event) => {
     const checkbox = event.target.closest("input[type='checkbox'][data-delete-algorithm-id]");
     if (!checkbox) return;
@@ -1871,6 +1896,7 @@
   $("reloadDefaultCsvButton").addEventListener("click", () => loadDefaultCatalogFromGithub(true));
 
   $("openPracticeSelectionButton").addEventListener("click", () => {
+    practiceCategoryFilter = null;
     $("algorithmSearch").value = "";
     $("practiceSelectionNotice").textContent = "";
     $("practiceSelectionNotice").classList.remove("error");
@@ -1879,6 +1905,12 @@
   });
   bindDialogClose(practiceSelectionDialog, ["closePracticeSelectionDialogButton", "closePracticeSelectionDialogFooterButton"]);
   $("algorithmSearch").addEventListener("input", renderPracticeChecklist);
+  $("practiceCategoryFilters").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-category-filter]");
+    if (!button) return;
+    practiceCategoryFilter = button.dataset.categoryFilter === "__all__" ? null : button.dataset.categoryFilter;
+    renderPracticeChecklist();
+  });
   $("practiceChecklist").addEventListener("change", (event) => {
     const checkbox = event.target.closest("input[type='checkbox'][data-algorithm-id]");
     if (!checkbox) return;
@@ -1900,6 +1932,7 @@
   $("mode333").addEventListener("click", () => switchMode("3x3x3"));
   $("mode333bld").addEventListener("click", () => switchMode("3x3x3-bld"));
   $("mode222").addEventListener("click", () => switchMode("2x2x2"));
+  $("modeFto").addEventListener("click", () => switchMode("fto"));
   $("commutatorMode").addEventListener("change", updateCommutatorFormState);
   $("undoButton").addEventListener("click", undoMove);
   $("viewResetButton").addEventListener("click", resetCameraView);
@@ -1909,7 +1942,7 @@
       try {
         // Queue each move in order so every turn uses the same animation and
         // state-validation path as an individual face-turn button.
-        const sequence = parseAlgorithm(sequenceButton.dataset.sequence);
+        const sequence = parseAlgorithm(sequenceButton.dataset.sequence, currentMode);
         for (const move of sequence) doMove(move);
       } catch (error) {
         console.error(error);

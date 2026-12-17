@@ -1,7 +1,7 @@
 {
   "name": "Cube Practice",
   "short_name": "Cube Practice",
-  "description": "Offline 2x2x2, 3x3x3 and 3x3x3 BLD Rubik's Cube algorithm practice",
+  "description": "Offline 2x2x2, 3x3x3, 3x3x3 BLD and FTO algorithm practice",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
