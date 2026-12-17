@@ -1,9 +1,9 @@
-import { CubeEngine, easeInOutCubic } from "./cube-engine.js?v=1";
-import { FtoEngine, FTO_FACE_COLORS, FTO_FACE_COLOR_LABELS, FtoGeometry, parseFtoMovePrefix } from "./fto-engine.js?v=1";
-import { normalizePuzzle, parseCSV } from "./algorithm-catalog.js?v=1";
-import { FTO_COMBO_PRESETS } from "./fto-combos.js?v=1";
-import { createPracticeSetup } from "./practice-setup.js?v=1";
-import { parseCubeMovePrefix } from "./algorithm-notation.js?v=1";
+import { CubeEngine, easeInOutCubic } from "./cube-engine.js?v=2";
+import { FtoEngine, FTO_FACE_COLORS, FTO_FACE_COLOR_LABELS, FtoGeometry, parseFtoMovePrefix } from "./fto-engine.js?v=2";
+import { normalizePuzzle, parseCSV } from "./algorithm-catalog.js?v=2";
+import { FTO_COMBO_PRESETS } from "./fto-combos.js?v=2";
+import { createPracticeSetup } from "./practice-setup.js?v=2";
+import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
 
 /* Cube Practice - offline 3D cube engine (no external libraries) */
 (() => {
@@ -948,7 +948,9 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=1";
     }
 
     const total = algorithms.filter((item) => item.puzzle === currentMode).length;
+    const selectedVisible = items.filter((item) => selected.has(item.id)).length;
     $("algorithmCount").textContent = `${items.length}件表示 / ${total}件 · ${selected.size}件選択中`;
+    $("clearSelectedAlgorithmsButton").disabled = selectedVisible === 0;
     updatePracticeSelectionSummary();
   }
 
@@ -1012,7 +1014,7 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=1";
     $("deleteAlgorithmCount").textContent = `${items.length}件表示 / 登録 ${algorithms.length}件 · ${deleteAlgorithmSelection.size}件選択中`;
     $("deleteSelectedAlgorithmsButton").disabled = deleteAlgorithmSelection.size === 0;
     $("selectVisibleDeleteAlgorithmsButton").disabled = items.length === 0 || selectedVisible === items.length;
-    $("clearDeleteAlgorithmsButton").disabled = deleteAlgorithmSelection.size === 0;
+    $("clearDeleteAlgorithmsButton").disabled = selectedVisible === 0;
   }
 
   function selectVisibleDeleteAlgorithms() {
@@ -1021,7 +1023,9 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=1";
   }
 
   function clearDeleteAlgorithmSelection() {
-    deleteAlgorithmSelection.clear();
+    for (const item of getDeleteDialogItems()) {
+      deleteAlgorithmSelection.delete(item.id);
+    }
     renderDeleteAlgorithmList();
   }
 
@@ -1102,7 +1106,10 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=1";
   }
 
   function clearModeAlgorithmSelection() {
-    practiceSelections[currentMode].clear();
+    const selected = practiceSelections[currentMode];
+    for (const item of getModeAlgorithms()) {
+      selected.delete(item.id);
+    }
     savePracticeSelections();
     renderPracticeChecklist();
   }

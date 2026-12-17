@@ -1,7 +1,7 @@
-const CACHE_NAME = "cube-practice-3dcube-offline-v1";
-// Keep this value synchronized with the ?v=1 query on index.html's module script
+const CACHE_NAME = "cube-practice-3dcube-offline-v2";
+// Keep this value synchronized with the ?v=2 query on index.html's module script
 // and the static imports at the top of cube-app.js.
-const ASSET_VERSION = "1";
+const ASSET_VERSION = "2";
 const OWNED_CACHE_PATTERNS = [
   // Cache names used by earlier Cube Practice releases.
   /^cube-practice-offline-(?:dev-)?v\d+$/,
