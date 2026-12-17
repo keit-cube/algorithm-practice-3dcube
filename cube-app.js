@@ -949,7 +949,7 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
 
     const total = algorithms.filter((item) => item.puzzle === currentMode).length;
     const selectedVisible = items.filter((item) => selected.has(item.id)).length;
-    $("algorithmCount").textContent = `\n${items.length}件表示 / ${total}件 · ${selected.size}件選択中`;
+    $("algorithmCount").textContent = `${items.length}件表示 / ${total}件 · ${selected.size}件選択中`;
     $("clearSelectedAlgorithmsButton").disabled = selectedVisible === 0;
     updatePracticeSelectionSummary();
   }
