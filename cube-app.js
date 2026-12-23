@@ -1813,7 +1813,8 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=3-help1";
     const visibleWidth = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
     const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
     const visibleRatio = (visibleWidth * visibleHeight) / Math.max(1, rect.width * rect.height);
-    handleFloatingCubeIntersection(visibleRatio >= 0.05);
+    const shouldShow = floatingCubeIsVisible ? visibleRatio < 0.55 : visibleRatio <= 0.50;
+    handleFloatingCubeIntersection(!shouldShow);
   }
 
   function handleFloatingCubeIntersection(mainViewerVisible) {
@@ -1906,8 +1907,12 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=3-help1";
     if ("IntersectionObserver" in window) {
       floatingCubeObserver = new IntersectionObserver((entries) => {
         const entry = entries[entries.length - 1];
-        if (entry) handleFloatingCubeIntersection(entry.isIntersecting && entry.intersectionRatio >= 0.05);
-      }, { threshold: [0, 0.05] });
+        if (entry) {
+          const visibleRatio = entry.isIntersecting ? entry.intersectionRatio : 0;
+          const shouldShow = floatingCubeIsVisible ? visibleRatio < 0.55 : visibleRatio <= 0.50;
+          handleFloatingCubeIntersection(!shouldShow);
+        }
+      }, { threshold: [0, 0.50, 0.55] });
       floatingCubeObserver.observe(viewer);
     } else {
       // Compatibility fallback for browsers without IntersectionObserver.
