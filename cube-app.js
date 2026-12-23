@@ -1,9 +1,9 @@
-import { CubeEngine, easeInOutCubic } from "./cube-engine.js?v=2";
-import { FtoEngine, FTO_FACE_COLORS, FTO_FACE_COLOR_LABELS, FtoGeometry, parseFtoMovePrefix } from "./fto-engine.js?v=2";
-import { normalizePuzzle, parseCSV } from "./algorithm-catalog.js?v=2";
-import { FTO_COMBO_PRESETS } from "./fto-combos.js?v=2";
-import { createPracticeSetup } from "./practice-setup.js?v=2";
-import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
+import { CubeEngine, easeInOutCubic } from "./cube-engine.js?v=3-help1";
+import { FtoEngine, FTO_FACE_COLORS, FTO_FACE_COLOR_LABELS, FtoGeometry, parseFtoMovePrefix } from "./fto-engine.js?v=3-help1";
+import { normalizePuzzle, parseCSV } from "./algorithm-catalog.js?v=3-help1";
+import { FTO_COMBO_PRESETS } from "./fto-combos.js?v=3-help1";
+import { createPracticeSetup } from "./practice-setup.js?v=3-help1";
+import { parseCubeMovePrefix } from "./algorithm-notation.js?v=3-help1";
 
 /* Cube Practice - offline 3D cube engine (no external libraries) */
 (() => {
@@ -14,6 +14,7 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
   const SETTINGS_STORAGE_KEY = "cube-practice-settings-v1";
   const FTO_SETTINGS_STORAGE_KEY = "fto-practice-settings-v1";
   const PRACTICE_SELECTION_STORAGE_KEY = "cube-practice-selected-algorithms-v1";
+  const FLOATING_CUBE_POSITION_STORAGE_KEY = "cube-practice-floating-cube-position-v1";
   // Initial procedure catalog is published beside index.html on GitHub Pages.
   const DEFAULT_CSV_PATH = "./default_algorithms.csv";
   const DEFAULT_CSV_META_KEY = "cube-practice-github-default-csv-v2";
@@ -60,6 +61,10 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
   const viewer = $("viewer");
   const cubeCanvas = $("cubeCanvas");
   const cubeContext = cubeCanvas?.getContext("2d");
+  const floatingCubePiP = $("floatingCubePiP");
+  const floatingCubeViewer = $("floatingCubeViewer");
+  const floatingCubeCanvas = $("floatingCubeCanvas");
+  const floatingCubeContext = floatingCubeCanvas?.getContext("2d");
   const moveList = $("moveList");
   const status = $("status");
   const statusText = $("statusText");
@@ -118,6 +123,12 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
   let cameraY = DEFAULT_CAMERA_Y;
   let resizeObserver = null;
   let pointerDrag = null;
+  let floatingPointerDrag = null;
+  let floatingWindowDrag = null;
+  let floatingCubePositionCustomized = false;
+  let floatingCubeObserver = null;
+  let floatingCubeIsVisible = false;
+  let floatingCubeDismissed = false;
   let activeAnimation = null;
   let moveQueue = [];
   let animationFrameId = 0;
@@ -1307,7 +1318,9 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
 
 
   function renderCube() {
-    getPuzzleEngine().render(buildCurrentState(), {
+    const engine = getPuzzleEngine();
+    const state = buildCurrentState();
+    engine.render(state, {
       cubeCanvas,
       cubeContext,
       viewer,
@@ -1316,6 +1329,23 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
       activeAnimation,
       currentMode
     });
+
+    // Render the same live puzzle state into the compact phone view only while
+    // that view is visible. Both canvases share the same camera orientation.
+    if (floatingCubeIsVisible && floatingCubeContext && floatingCubePiP && !floatingCubePiP.hidden) {
+      engine.render(state, {
+        cubeCanvas: floatingCubeCanvas,
+        cubeContext: floatingCubeContext,
+        viewer: floatingCubeViewer,
+        cameraX,
+        cameraY,
+        activeAnimation,
+        currentMode,
+        // Enlarge only the model in the floating canvas; the main viewer uses
+        // the engine default (1.0) and retains its existing model size.
+        renderScale: 1.2
+      });
+    }
   }
 
   function updateAfterMove() {
@@ -1722,6 +1752,180 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
     setCamera();
   }
 
+  function setFloatingCubePosition(left, top, save = false) {
+    if (!floatingCubePiP) return;
+    const rect = floatingCubePiP.getBoundingClientRect();
+    const maxLeft = Math.max(0, window.innerWidth - rect.width);
+    const maxTop = Math.max(0, window.innerHeight - rect.height);
+    const x = Math.min(maxLeft, Math.max(0, Number(left) || 0));
+    const y = Math.min(maxTop, Math.max(0, Number(top) || 0));
+
+    floatingCubePositionCustomized = true;
+    floatingCubePiP.style.left = `${x}px`;
+    floatingCubePiP.style.top = `${y}px`;
+    floatingCubePiP.style.right = "auto";
+    floatingCubePiP.style.bottom = "auto";
+
+    if (save) {
+      try {
+        localStorage.setItem(FLOATING_CUBE_POSITION_STORAGE_KEY, JSON.stringify({ left: x, top: y }));
+      } catch (error) {
+        console.warn("小型キューブの表示位置を保存できませんでした:", error);
+      }
+    }
+  }
+
+  function restoreFloatingCubePosition() {
+    if (!floatingCubePiP) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(FLOATING_CUBE_POSITION_STORAGE_KEY) || "null");
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        setFloatingCubePosition(saved.left, saved.top);
+      }
+    } catch (error) {
+      console.warn("小型キューブの表示位置を読み込めませんでした:", error);
+    }
+  }
+
+  function clampFloatingCubePositionToViewport() {
+    if (!floatingCubePiP || floatingCubePiP.hidden || !floatingCubePositionCustomized) return;
+    const rect = floatingCubePiP.getBoundingClientRect();
+    setFloatingCubePosition(rect.left, rect.top, true);
+  }
+
+  function setFloatingCubeVisibility(visible) {
+    if (!floatingCubePiP) return;
+    const shouldShow = Boolean(visible && window.matchMedia("(max-width: 640px)").matches && !floatingCubeDismissed);
+    const changed = shouldShow !== floatingCubeIsVisible;
+    floatingCubeIsVisible = shouldShow;
+    floatingCubePiP.hidden = !shouldShow;
+    if (changed && shouldShow) {
+      // The default CSS position is bottom-left. A user-saved position takes
+      // precedence and is clamped to the current viewport when restored.
+      restoreFloatingCubePosition();
+      renderCube();
+    }
+  }
+
+  function updateFloatingCubeVisibilityFromBounds() {
+    if (!viewer) return;
+    const rect = viewer.getBoundingClientRect();
+    const visibleWidth = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+    const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+    const visibleRatio = (visibleWidth * visibleHeight) / Math.max(1, rect.width * rect.height);
+    handleFloatingCubeIntersection(visibleRatio >= 0.05);
+  }
+
+  function handleFloatingCubeIntersection(mainViewerVisible) {
+    if (!window.matchMedia("(max-width: 640px)").matches) {
+      floatingCubeDismissed = false;
+      setFloatingCubeVisibility(false);
+      return;
+    }
+    if (mainViewerVisible) {
+      // Reset the manual close choice after returning to the main cube viewer.
+      floatingCubeDismissed = false;
+      setFloatingCubeVisibility(false);
+    } else if (!floatingCubeDismissed) {
+      setFloatingCubeVisibility(true);
+    }
+  }
+
+  function initializeFloatingCubePiP() {
+    if (!floatingCubePiP || !floatingCubeViewer || !floatingCubeCanvas || !floatingCubeContext) return;
+
+    const floatingCubeHead = floatingCubePiP.querySelector(".floating-cube-head");
+
+    $("closeFloatingCubeButton")?.addEventListener("click", () => {
+      floatingCubeDismissed = true;
+      setFloatingCubeVisibility(false);
+    });
+
+    // Drag the title bar to move the compact window. The cube area itself
+    // remains dedicated to camera rotation, so the two gestures do not conflict.
+    if (floatingCubeHead) {
+      floatingCubeHead.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || event.target.closest("button")) return;
+        const rect = floatingCubePiP.getBoundingClientRect();
+        floatingWindowDrag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          left: rect.left,
+          top: rect.top
+        };
+        event.preventDefault();
+        floatingCubeHead.setPointerCapture(event.pointerId);
+        floatingCubeHead.classList.add("dragging");
+      });
+
+      floatingCubeHead.addEventListener("pointermove", (event) => {
+        if (!floatingWindowDrag || floatingWindowDrag.pointerId !== event.pointerId) return;
+        const dx = event.clientX - floatingWindowDrag.startX;
+        const dy = event.clientY - floatingWindowDrag.startY;
+        setFloatingCubePosition(floatingWindowDrag.left + dx, floatingWindowDrag.top + dy);
+        event.preventDefault();
+      });
+
+      const stopWindowDrag = (event) => {
+        if (!floatingWindowDrag || (event && floatingWindowDrag.pointerId !== event.pointerId)) return;
+        const rect = floatingCubePiP.getBoundingClientRect();
+        setFloatingCubePosition(rect.left, rect.top, true);
+        floatingWindowDrag = null;
+        floatingCubeHead.classList.remove("dragging");
+      };
+      floatingCubeHead.addEventListener("pointerup", stopWindowDrag);
+      floatingCubeHead.addEventListener("pointercancel", stopWindowDrag);
+      floatingCubeHead.addEventListener("lostpointercapture", stopWindowDrag);
+    }
+
+    // Dragging the compact view changes the shared camera angle, just like the
+    // main viewer. It does not change the puzzle's sticker or turn state.
+    floatingCubeViewer.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      floatingPointerDrag = { x: event.clientX, y: event.clientY, cameraX, cameraY };
+      floatingCubeViewer.setPointerCapture(event.pointerId);
+      floatingCubeViewer.classList.add("dragging");
+    });
+    floatingCubeViewer.addEventListener("pointermove", (event) => {
+      if (!floatingPointerDrag) return;
+      const dx = event.clientX - floatingPointerDrag.x;
+      const dy = event.clientY - floatingPointerDrag.y;
+      cameraY = floatingPointerDrag.cameraY + dx * 0.65;
+      cameraX = floatingPointerDrag.cameraX + dy * 0.55;
+      renderCube();
+    });
+    const stopFloatingDrag = () => {
+      floatingPointerDrag = null;
+      floatingCubeViewer.classList.remove("dragging");
+    };
+    floatingCubeViewer.addEventListener("pointerup", stopFloatingDrag);
+    floatingCubeViewer.addEventListener("pointercancel", stopFloatingDrag);
+    floatingCubeViewer.addEventListener("lostpointercapture", stopFloatingDrag);
+
+    if ("IntersectionObserver" in window) {
+      floatingCubeObserver = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) handleFloatingCubeIntersection(entry.isIntersecting && entry.intersectionRatio >= 0.05);
+      }, { threshold: [0, 0.05] });
+      floatingCubeObserver.observe(viewer);
+    } else {
+      // Compatibility fallback for browsers without IntersectionObserver.
+      window.addEventListener("scroll", updateFloatingCubeVisibilityFromBounds, { passive: true });
+      window.addEventListener("resize", updateFloatingCubeVisibilityFromBounds);
+      updateFloatingCubeVisibilityFromBounds();
+    }
+
+    const phoneMediaQuery = window.matchMedia("(max-width: 640px)");
+    const handleScreenSizeChange = () => updateFloatingCubeVisibilityFromBounds();
+    window.addEventListener("resize", clampFloatingCubePositionToViewport);
+    if (typeof phoneMediaQuery.addEventListener === "function") {
+      phoneMediaQuery.addEventListener("change", handleScreenSizeChange);
+    } else if (typeof phoneMediaQuery.addListener === "function") {
+      phoneMediaQuery.addListener(handleScreenSizeChange);
+    }
+  }
+
   function initializeCameraControls() {
     viewer.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
@@ -1798,6 +2002,7 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
       initializeFtoSettingsControls();
       updateCommutatorFormState();
       initializeCameraControls();
+      initializeFloatingCubePiP();
       const extraTurns = $("extraTurns");
       if (extraTurns) extraTurns.open = true;
       currentMode = "3x3x3";
@@ -1823,6 +2028,7 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
   }
 
   const settingsDialog = $("cubeSettingsDialog");
+  const appHelpDialog = $("appHelpDialog");
   const addAlgorithmDialog = $("addAlgorithmDialog");
   const dataManagerDialog = $("dataManagerDialog");
   const deleteAlgorithmsDialog = $("deleteAlgorithmsDialog");
@@ -1859,6 +2065,9 @@ import { parseCubeMovePrefix } from "./algorithm-notation.js?v=2";
     openDialog(settingsDialog);
   });
   bindDialogClose(settingsDialog, ["closeSettingsButton"]);
+
+  $("openAppHelpButton").addEventListener("click", () => openDialog(appHelpDialog));
+  bindDialogClose(appHelpDialog, ["closeAppHelpButton"]);
 
   $("openAddAlgorithmButton").addEventListener("click", () => {
     $("newPuzzle").value = currentMode;

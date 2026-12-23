@@ -484,7 +484,8 @@ function shadeColor(hex, factor) {
 }
 
 function renderFtoModel(state, {
-  cubeCanvas, cubeContext, viewer, cameraX = 28, cameraY = -35, activeAnimation
+  cubeCanvas, cubeContext, viewer, cameraX = 28, cameraY = -35, activeAnimation,
+  renderScale = 1
 }) {
   if (!cubeCanvas || !cubeContext) return;
   const stickerColors = state?.stickers;
@@ -552,13 +553,14 @@ function renderFtoModel(state, {
   // Enlarge only the FTO model inside the existing canvas. The viewer and
   // canvas dimensions remain unchanged; 1.6 reduces the v18 model scale slightly while keeping the viewer and canvas dimensions unchanged.
   const FTO_MODEL_SCALE = 1.6;
+  const modelRenderScale = Number.isFinite(renderScale) && renderScale > 0 ? renderScale : 1;
   const project = (point) => {
     const cameraPoint = rotateForFtoCamera(point, ftoCameraX, ftoCameraY);
     const depth = distance - cameraPoint[2];
     const factor = focalLength / Math.max(0.5, depth);
     return [
-      centerX + cameraPoint[0] * factor * FTO_MODEL_SCALE,
-      centerY - cameraPoint[1] * factor * FTO_MODEL_SCALE,
+      centerX + cameraPoint[0] * factor * FTO_MODEL_SCALE * modelRenderScale,
+      centerY - cameraPoint[1] * factor * FTO_MODEL_SCALE * modelRenderScale,
       cameraPoint[2]
     ];
   };

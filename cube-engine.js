@@ -198,7 +198,8 @@ function shadeSticker(hex, factor) {
 }
 
 export function renderCubeModel(cubeState, {
-  cubeCanvas, cubeContext, viewer, cameraX, cameraY, activeAnimation, currentMode
+  cubeCanvas, cubeContext, viewer, cameraX, cameraY, activeAnimation, currentMode,
+  renderScale = 1
 }) {
   if (!cubeCanvas || !cubeContext) return;
   const state = cubeState;
@@ -243,11 +244,16 @@ export function renderCubeModel(cubeState, {
   const focalLength = Math.min(cssWidth, cssHeight) * 0.95;
   const facesToDraw = [];
 
+  const modelRenderScale = Number.isFinite(renderScale) && renderScale > 0 ? renderScale : 1;
   const project = (worldPoint) => {
     const [x, y, z] = rotateForCamera(worldPoint, cameraX, cameraY);
     const depth = cameraDistance - z;
     const scale = focalLength / depth;
-    return [cssWidth * 0.5 + x * scale, cssHeight * 0.52 - y * scale, z];
+    return [
+      cssWidth * 0.5 + x * scale * modelRenderScale,
+      cssHeight * 0.52 - y * scale * modelRenderScale,
+      z
+    ];
   };
 
   const animation = activeAnimation;

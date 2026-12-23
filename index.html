@@ -51,6 +51,60 @@
     /* The cube is rendered as projected outer-face polygons on Canvas.
        No hidden/internal cubie faces are drawn, so internal colors cannot leak through. */
     #cubeCanvas { display:block; width:100%; height:100%; touch-action:none; }
+    /* Small, page-local picture-in-picture view used on phone-sized screens. */
+    #floatingCubePiP {
+      position:fixed;
+      z-index:1200;
+      top:auto;
+      right:auto;
+      bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);
+      left:calc(env(safe-area-inset-left, 0px) + 8px);
+      width:144px;
+      padding:7px;
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+      border:1px solid #536a86;
+      border-radius:12px;
+      background:rgba(13,20,33,.96);
+      box-shadow:0 8px 28px rgba(0,0,0,.42);
+      backdrop-filter:blur(8px);
+      -webkit-backdrop-filter:blur(8px);
+    }
+    #floatingCubePiP[hidden] { display:none !important; }
+    .floating-cube-head {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:6px;
+      min-height:25px;
+      cursor:grab;
+      touch-action:none;
+      user-select:none;
+      -webkit-user-select:none;
+    }
+    .floating-cube-head.dragging { cursor:grabbing; }
+    .floating-cube-title { color:#dce7f5; font-size:10px; font-weight:800; letter-spacing:.08em; pointer-events:none; }
+    #closeFloatingCubeButton { width:25px; height:25px; padding:0; line-height:1; font-size:17px; }
+    #floatingCubeViewer {
+      width:100%;
+      height:112px;
+      overflow:hidden;
+      border-radius:8px;
+      background:radial-gradient(circle at 50% 40%,#243650,#111b2b 72%);
+      touch-action:none;
+      cursor:grab;
+      user-select:none;
+    }
+    #floatingCubeViewer.dragging { cursor:grabbing; }
+    #floatingCubeCanvas { display:block; width:100%; height:100%; touch-action:none; }
+    @media (min-width:641px) {
+      #floatingCubePiP { display:none !important; }
+    }
+    @media (max-width:380px) {
+      #floatingCubePiP { width:132px; }
+      #floatingCubeViewer { height:104px; }
+    }
     .cube-help { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px; padding:12px 5px 0; color:var(--muted); font-size:11px; }
     .control-subhead { grid-column:1/-1; color:#a9bdd5; font-size:11px; font-weight:800; letter-spacing:.04em; padding:6px 2px 0; }
     .turn-btn:disabled { opacity:.32; cursor:not-allowed; filter:grayscale(1); }
@@ -176,6 +230,26 @@
     .settings-dialog .settings-block:first-child { border-top:0; }
     .settings-dialog-close { min-width:36px; min-height:34px; padding:5px 10px; font-size:18px; line-height:1; }
     .settings-notice { min-height:16px; margin-top:7px; color:var(--good); font-size:10px; }
+    .open-app-help-row { margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,.09); }
+    .open-app-help-row .btn { width:100%; min-height:42px; display:flex; align-items:center; justify-content:center; gap:8px; }
+    .help-dialog { width:min(760px, calc(100vw - 24px)); }
+    .help-dialog .settings-dialog-body { max-height:calc(min(88dvh, 820px) - 58px); padding-bottom:18px; }
+    .help-intro { margin:13px 0 8px; padding:12px 13px; border:1px solid rgba(103,183,255,.22); border-radius:11px; background:rgba(38,77,116,.17); color:#c9d9eb; font-size:12px; line-height:1.7; }
+    .help-section { margin-top:9px; border:1px solid rgba(255,255,255,.09); border-radius:11px; background:rgba(10,19,31,.38); overflow:hidden; }
+    .help-section > summary { position:relative; cursor:pointer; list-style:none; padding:12px 38px 12px 13px; color:#e7f0fb; font-size:12px; font-weight:800; }
+    .help-section > summary::-webkit-details-marker { display:none; }
+    .help-section > summary::after { content:"＋"; position:absolute; right:14px; top:50%; transform:translateY(-50%); color:#91a9c4; font-size:15px; }
+    .help-section[open] > summary::after { content:"－"; }
+    .help-section-content { padding:0 13px 13px; color:#b9c9dc; font-size:11px; line-height:1.75; }
+    .help-section-content p { margin:5px 0 8px; }
+    .help-section-content ul, .help-section-content ol { margin:5px 0 8px; padding-left:20px; }
+    .help-section-content li { margin:3px 0; }
+    .help-section-content strong { color:#eef5ff; }
+    .help-section-content code { padding:1px 4px; border-radius:4px; background:rgba(0,0,0,.24); color:#d9eaff; font-size:.95em; }
+    .help-section-content table { width:100%; border-collapse:collapse; margin:7px 0; }
+    .help-section-content th, .help-section-content td { padding:6px 7px; border:1px solid rgba(255,255,255,.1); text-align:left; vertical-align:top; }
+    .help-section-content th { color:#e7f0fb; background:rgba(255,255,255,.04); }
+    .help-tip { color:#8fa8c4; font-size:10px; }
     .notice { min-height:17px; margin-top:8px; font-size:11px; color:var(--muted); }
     .notice.error { color:var(--danger); }
     .header-tool-button { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
@@ -842,6 +916,141 @@
           <p class="settings-note">FTOの8面はそれぞれ独立して色を変更できます。設定はキューブの6色設定とは別に保存されます。</p>
         </div>
         <div id="settingsNotice" class="settings-notice" aria-live="polite"></div>
+        <div class="open-app-help-row">
+          <button id="openAppHelpButton" class="btn ghost" type="button" aria-haspopup="dialog" aria-controls="appHelpDialog">
+            <span aria-hidden="true">ⓘ</span> アプリの使い方
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="appHelpDialog" class="settings-dialog help-dialog" aria-labelledby="appHelpDialogTitle">
+      <div class="settings-dialog-head">
+        <h2 id="appHelpDialogTitle">アプリの使い方</h2>
+        <button id="closeAppHelpButton" class="btn ghost settings-dialog-close" type="button" aria-label="アプリの使い方を閉じる">×</button>
+      </div>
+      <div class="settings-dialog-body help-dialog-body">
+        <p class="help-intro">Cube Practiceは、3×3×3・3×3×3 BLD・2×2×2・FTOの手順を練習するアプリです。下の項目を開くと、基本操作や手順の登録・管理方法を確認できます。</p>
+
+        <details class="help-section" open>
+          <summary>1. はじめに・パズルモード</summary>
+          <div class="help-section-content">
+            <p>画面右上の<strong>設定</strong>から練習するパズルを選びます。</p>
+            <ul>
+              <li><strong>3×3×3：</strong>通常の3×3×3キューブの練習。</li>
+              <li><strong>3×3×3 BLD：</strong>3×3×3と同じモデルを使う目隠し（BLD）向けの練習。</li>
+              <li><strong>2×2×2：</strong>2×2×2キューブの練習。</li>
+              <li><strong>FTO：</strong>8面を持つFace-Turning Octahedronの練習。</li>
+            </ul>
+            <p>標準手順は初期手順カタログから読み込まれます。自分の手順は「手順追加」またはCSV／JSONの読み込みで登録できます。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>2. キューブ表示・視点の操作</summary>
+          <div class="help-section-content">
+            <ul>
+              <li>キューブ上をマウスまたは指でドラッグすると、視点を変更できます。</li>
+              <li><strong>視点リセット</strong>はカメラの向きだけを戻します。キューブの回転状態は変わりません。</li>
+              <li>スマートフォンでは、通常のキューブ表示が画面外に移動すると、小型表示が画面左下に現れます。</li>
+              <li>小型表示上部の「⋮⋮」をドラッグすると位置を移動できます。位置は保存され、次回も復元されます。</li>
+              <li>小型表示のキューブ部分をドラッグすると視点を変更できます。「×」で一時的に閉じられます。</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>3. 回転操作</summary>
+          <div class="help-section-content">
+            <p>画面の回転ボタンを押すと、対応する面を回転できます。基本記号は <code>U</code>、<code>D</code>、<code>R</code>、<code>L</code>、<code>F</code>、<code>B</code> で、逆回転は <code>'</code>、180度回転は <code>2</code> を付けます。</p>
+            <ul>
+              <li><strong>3×3×3／BLD：</strong>二層回転（例：<code>Uw</code>、<code>Rw</code>）、中央列回転（<code>M</code>、<code>E</code>、<code>S</code>）、持ち替え（<code>x</code>、<code>y</code>、<code>z</code>）に対応します。</li>
+              <li><strong>2×2×2：</strong>面回転と持ち替えに対応します。中央列回転と二層回転は使用できません。</li>
+              <li><strong>FTO：</strong><code>U</code>、<code>D</code>、<code>F</code>、<code>B</code>、<code>L</code>、<code>R</code>、<code>BR</code>、<code>BL</code>の面回転、二層回転、<code>Uv</code>などの持ち替えに対応します。</li>
+            </ul>
+            <p>連続回転ボタンでは、よく使う4手の組み合わせをまとめて実行できます。FTOではFTO用の連続回転に切り替わります。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>4. スクランブル・手順の練習</summary>
+          <div class="help-section-content">
+            <ol>
+              <li><strong>手順を選択</strong>を開き、練習したい手順にチェックを入れます。複数選択できます。</li>
+              <li>検索欄や分類ボタンで手順を絞り込めます。</li>
+              <li><strong>次の手順</strong>を押すと、選択した手順からランダムに1件を選び、逆手順を使って練習開始状態を作ります。</li>
+              <li><strong>スクランブル</strong>はランダムな回転でキューブを崩します。</li>
+            </ol>
+            <p><strong>1手戻す</strong>は直前の回転を戻します。<strong>もう一度</strong>は現在の練習対象の開始状態に戻します。<strong>完成状態に戻す</strong>はキューブを完成状態にします。</p>
+            <p>練習対象が複数ある場合、同じ手順が連続して選ばれにくいように選択されます。パズルの種類によって、練習開始時にランダムな持ち替えやU面調整が加わる場合があります。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>5. 手順の追加・入力形式</summary>
+          <div class="help-section-content">
+            <p>画面上部の<strong>手順追加</strong>から、手順名・分類・対象モード・アルゴリズムを入力して登録します。</p>
+            <p>通常の入力例：</p>
+            <p><code>R U R' U R U2 R'</code></p>
+            <p><strong>コミュテーター表記で登録</strong>を使うと、セットアップ（任意）・操作A・操作Bを分けて入力できます。登録後は回転用の手順に展開されますが、元の形式も表示・保存されます。</p>
+            <ul>
+              <li>交換子：<code>[A, B]</code></li>
+              <li>共役子：<code>[A: B]</code></li>
+              <li>括弧付きの繰り返し：<code>(R U)2</code></li>
+              <li>コメント：<code>//</code>以降、または行頭の<code>#</code>以降</li>
+            </ul>
+            <p>入力できる回転記号は選択中のパズルモードによって異なります。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>6. 手順の検索・選択・削除</summary>
+          <div class="help-section-content">
+            <p><strong>手順を選択</strong>では、手順名・分類・アルゴリズムの検索と分類による絞り込みができます。チェックを付けた手順が「次の手順」の抽選対象になります。</p>
+            <p><strong>手順削除</strong>では、検索・分類・対象モードで一覧を絞り込み、複数の手順を選択して削除できます。</p>
+            <p>「表示中を選択」「表示中を選択解除」は、現在表示されている一覧だけを対象にします。検索や分類で隠れている手順のチェック状態は維持されます。</p>
+            <p class="help-tip">削除した手順を戻したい場合に備え、削除前にJSONを書き出しておくことをおすすめします。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>7. CSV・JSONでのインポート／エクスポート</summary>
+          <div class="help-section-content">
+            <p>画面上部の<strong>データ管理</strong>から手順データを読み込み・書き出しできます。</p>
+            <ul>
+              <li><strong>CSV：</strong><code>name,category,algorithm,puzzle</code>の列を使用します。手順名とアルゴリズムは必須、分類と対象モードは任意です。</li>
+              <li><strong>JSONを書き出す：</strong>登録済み手順をバックアップします。</li>
+              <li><strong>JSONを読み込む：</strong>別の端末やブラウザーへ手順を移行できます。</li>
+            </ul>
+            <p>同じモード・手順名・分類・アルゴリズムの重複はスキップされます。不正な行は取り込まれず、エラー内容が表示されます。</p>
+            <p>「CSV見本」からインポート形式のサンプルを確認できます。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>8. 設定・色のカスタマイズ</summary>
+          <div class="help-section-content">
+            <p>設定ではパズルモード、初期向き、各面の色を変更できます。</p>
+            <ul>
+              <li><strong>立方体パズル：</strong>U面・F面にする色を選択できます。対面同士の色は同時に指定できません。</li>
+              <li><strong>6色のカスタマイズ：</strong>3×3×3／BLD／2×2×2の各面の色を変更できます。</li>
+              <li><strong>FTOの初期向き・8色：</strong>FTO専用の向きと各面の色を変更できます。</li>
+            </ul>
+            <p>色をデフォルトに戻す操作は色だけを初期値に戻し、初期向きの設定は変更しません。</p>
+          </div>
+        </details>
+
+        <details class="help-section">
+          <summary>9. データ保存・オフライン利用</summary>
+          <div class="help-section-content">
+            <p>手順、練習対象の選択、キューブ設定、小型表示の位置は、利用中のブラウザーの端末内データに保存されます。</p>
+            <ul>
+              <li>別の端末やブラウザーには自動同期されません。移行にはJSONの書き出し・読み込みを使用してください。</li>
+              <li>ブラウザーのサイトデータを削除すると、保存内容も消える場合があります。定期的にJSONをバックアップしてください。</li>
+              <li>GitHub PagesなどHTTPSの公開URLをオンライン状態で一度開くと、Service Workerがアプリファイルをキャッシュし、キャッシュ済みのアプリをオフラインでも利用できます。</li>
+            </ul>
+          </div>
+        </details>
       </div>
     </dialog>
 
@@ -1199,6 +1408,16 @@
     <footer>3D表示・回転処理は端末内で実行 · オフライン利用対応</footer>
   </main>
 
-  <script type="module" src="./cube-app.js?v=2"></script>
+  <aside id="floatingCubePiP" hidden aria-label="小型3Dパズル表示">
+    <div class="floating-cube-head" aria-label="小型キューブ表示の移動ハンドル。ドラッグで位置を変更">
+      <span class="floating-cube-title" aria-hidden="true">⋮⋮</span>
+      <button id="closeFloatingCubeButton" class="btn ghost small" type="button" aria-label="小型キューブ表示を閉じる" title="小型表示を閉じる">×</button>
+    </div>
+    <div id="floatingCubeViewer" aria-label="小型3Dパズル表示。ドラッグで視点変更">
+      <canvas id="floatingCubeCanvas" aria-label="小型3Dパズルの表示">Canvasに対応したブラウザで表示してください。</canvas>
+    </div>
+  </aside>
+
+  <script type="module" src="./cube-app.js?v=3-help1"></script>
 </body>
 </html>
